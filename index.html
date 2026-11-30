@@ -561,6 +561,12 @@ body.kb .tabbar{display:none}
 .opt.ok{border-color:#5DB521;background:var(--gs);color:var(--gd)}.opt.no{border-color:#E4572E;background:#FDE7DA}
 .st1{background:#E8FAFC;color:var(--cd)}.st2{background:var(--ol);color:#9a5300}.st3{background:#EEF2F4;color:#37505a}.st4{background:#E3F6FF;color:#0b5a8a}.st5{background:var(--gs);color:var(--gd)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}.screen{transform:none}}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal span{font-size:12px;font-weight:700;color:var(--cd)}.cd{position:relative;min-height:44px;border:0;border-radius:12px;background:#fff;font-weight:700;color:var(--t)}.cd.td{box-shadow:inset 0 0 0 2px var(--c)}.cd.on{background:var(--c);color:#fff}.cd u{position:absolute;bottom:6px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#FF9F43}.cd.on u{background:#fff}
+.agi{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.agi p{margin:2px 0;color:var(--cd);font-weight:700;font-size:13px}.agi small{color:#5b6b70}.agw{display:flex;gap:8px}.agw button{flex:1}
+.mgh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;background:none;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cd);padding:8px 4px}.mgh.ac{color:#263238}.chv{transition:transform .2s;display:inline-flex}.chv.o{transform:rotate(90deg)}.mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;border-radius:14px;padding:6px 8px;font-weight:700;font-size:15px;text-align:left}.mrow .scb{width:38px;height:38px;border-radius:12px;flex:none}.mrow.on{background:var(--cl);color:var(--cd);box-shadow:inset 3px 0 0 var(--c)}.pre{white-space:pre-wrap;font-size:13px;line-height:1.55;margin:0}
+
+.plr{background:#263238;border-radius:18px;overflow:hidden;color:#fff;margin-bottom:12px}.plr video{width:100%;display:block}.plph{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:28px 18px;background:linear-gradient(135deg,#087F8C,#263238)}.plph small{color:#D5F3F6}.plc{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1b2428}.plc .iconbtn{color:#fff;flex:none}.plc input[type=range]{flex:1;min-width:0;accent-color:#08B8C8}.plc span{font-size:12px;white-space:nowrap}.faq summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -641,7 +647,7 @@ const icon = (n, s = 20, cls = '') => `<svg class="ic ${cls}" width="${s}" heigh
 const logoMark = (s = 64, a = '#FFFFFF', b = '#FF9F43') =>
   `<svg width="${s}" height="${s}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="5" y="19" width="32" height="26" rx="13" stroke="${a}" stroke-width="6"/><rect x="27" y="19" width="32" height="26" rx="13" stroke="${b}" stroke-width="6"/></svg>`;
 
-const av = (name, cls = '') => `<div class="avatar a${hash(name) % 5 + 1} ${cls}" aria-hidden="true">${esc(initials(name))}</div>`;
+const av = (name, cls = '') => (S.user && S.user.photo && name === S.user.name) ? `<div class="avatar ${cls}" role="img" aria-label="Foto de ${esc(name)}" style="background:url(${S.user.photo}) center/cover"></div>` : `<div class="avatar a${hash(name) % 5 + 1} ${cls}" aria-hidden="true">${esc(initials(name))}</div>`;
 
 /* QR Code fictício, gerado a partir de uma semente */
 function qrSVG(seed, size = 132) {
@@ -1575,6 +1581,217 @@ let dg = null;
 document.addEventListener('touchstart', e => { const g = e.target.closest && e.target.closest('.grab'); if (g) dg = { y: e.touches[0].clientY, dy: 0 }; }, { passive: true });
 document.addEventListener('touchmove', e => { if (!dg) return; dg.dy = Math.max(0, e.touches[0].clientY - dg.y); $('#sheet').style.transition = 'none'; $('#sheet').style.transform = `translateY(${dg.dy}px)`; }, { passive: true });
 document.addEventListener('touchend', () => { if (!dg) return; const sh = $('#sheet'); sh.style.transition = ''; sh.style.transform = ''; if (dg.dy > 90) closeOv(); dg = null; }, { passive: true });
+
+
+/* ===== v2: persistência, menu, agenda, foto, candidaturas, documentos ===== */
+const LSK = 'elo_v2';
+try { const j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j) { S = Object.assign(defaults(), j); S.fbLoading = false; S.vLoading = false; } } catch (e) {}
+const persist = () => { try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} };
+setInterval(persist, 1200); addEventListener('pagehide', persist); document.addEventListener('visibilitychange', persist);
+TAB.agenda = 'home';
+
+/* menu lateral: grupos que expandem e recolhem, página ativa em destaque */
+const MG = [['Início', [['home', 'home', 'Visão geral'], ['calendar', 'agenda', 'Agenda']]], ['Conexões', [['users', 'rede', 'Rede de ex-alunos'], ['heart', 'padrinho', 'Padrinho de currículo'], ['link', 'networking', 'Networking']]], ['Desenvolvimento', [['file', 'cv', 'Currículo inteligente'], ['mic', 'sim', 'Simulações com IA'], ['trend', 'evolucao', 'Minha evolução']]], ['Aprendizagem', [['school', 'descomplica', 'Elo Descomplica'], ['shield', 'ats', 'Simulador de triagem ATS']]], ['Oportunidades', [['search', 'decod', 'Decodificador de vagas'], ['briefcase', 'candidaturas', 'Minhas candidaturas'], ['send', 'candidatura', 'Candidatura verificada'], ['award', 'carta', 'Recomendações'], ['check', 'checklist', 'Checklist de candidatura']]], ['Meu espaço', [['user', 'perfil', 'Meu perfil']]]];
+ACT.menu = function () {
+  S.mo = S.mo || {}; const old = $('#sheet').scrollTop;
+  openSheet(`<h2>Menu</h2>${MG.map(g => { const open = S.mo[g[0]] !== false; return `<div><button class="mgh ${g[1].some(i => i[1] === cur) ? 'ac' : ''}" data-act="mgT:${g[0]}" aria-expanded="${open}">${g[0]}<span class="chv ${open ? 'o' : ''}">${icon('chevron', 16)}</span></button>${open ? g[1].map(i => `<button class="mrow ${i[1] === cur ? 'on' : ''}" data-go="${i[1]}" ${i[1] === cur ? 'aria-current="page"' : ''}><span class="scb c">${icon(i[0], 20)}</span>${i[2]}</button>`).join('') : ''}</div>`; }).join('')}<button class="btn ghost block" data-act="resetAsk">${icon('refresh', 18)} Reiniciar demonstração</button>`, 'menu');
+  $('#sheet').scrollTop = old;
+};
+ACT.mgT = n => { S.mo[n] = S.mo[n] === false; ACT.menu(); };
+
+/* agenda */
+const pad2 = n => String(n).padStart(2, '0'), iso = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`, TD = '2026-10-08';
+const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const AK = { padrinho: ['Padrinho', 'c', 'heart'], net: ['Networking', 'o', 'link'], roda: ['Roda de conversa', 'g', 'users'], sim: ['Simulação de entrevista', 'c', 'mic'], aula: ['Aula ao vivo', 'g', 'school'], lem: ['Lembrete', 'o', 'bell'] };
+const AGD = () => S.ag || (S.ag = { sel: TD, m: '2026-10', v: 'mes', ev: [
+  { id: 'a1', date: '2026-10-15', time: '19:00', k: 'roda', t: 'Roda de Marketing', d: 'Conversa com empreendedores e ex-alunos.' },
+  { id: 'a2', date: '2026-10-18', time: '18:30', k: 'padrinho', t: 'Encontro com o padrinho', d: 'Revisão do currículo.' },
+  { id: 'a3', date: '2026-10-20', time: '17:00', k: 'sim', t: 'Simulação de entrevista', d: 'Treino com perguntas de Marketing.' },
+  { id: 'a4', date: '2026-10-22', time: '18:30', k: 'net', t: 'Encontro com Recrutadores', d: 'Como se destacar em processos seletivos.' },
+  { id: 'a5', date: '2026-10-29', time: '19:00', k: 'net', t: 'Networking entre ex-alunos', d: 'Apresentações rápidas e conversas guiadas.' }] });
+const fdt = k => k.slice(8) + '/' + k.slice(5, 7);
+const sortEv = l => l.slice().sort((p, q) => (p.date + p.time).localeCompare(q.date + q.time));
+const nextEv = () => sortEv(AGD().ev.filter(e => e.date >= TD))[0];
+const evRow = (e, showDate) => `<div class="agi"><span class="scb ${AK[e.k][1]}">${icon(AK[e.k][2], 20)}</span><div><b>${esc(e.t)}</b><p>${showDate ? fdt(e.date) + ' · ' : ''}${e.time} · ${AK[e.k][0]}</p>${e.d ? `<small>${esc(e.d)}</small>` : ''}</div></div>`;
+V.agenda = () => {
+  const a = AGD(), [y, m] = a.m.split('-').map(Number), mi = m - 1, has = k => a.ev.some(e => e.date === k);
+  const cell = (k, d) => `<button class="cd ${k === a.sel ? 'on' : ''} ${k === TD ? 'td' : ''}" data-act="agSel:${k}" aria-label="Dia ${d}${has(k) ? ', com compromissos' : ''}">${d}${has(k) ? '<u></u>' : ''}</button>`;
+  let cells = '';
+  if (a.v === 'mes') { for (let i = 0; i < new Date(y, mi, 1).getDay(); i++) cells += '<i></i>'; for (let d = 1; d <= new Date(y, mi + 1, 0).getDate(); d++) cells += cell(iso(y, mi, d), d); }
+  else { const s = new Date(a.sel + 'T12:00'); s.setDate(s.getDate() - s.getDay()); for (let i = 0; i < 7; i++) { const x = new Date(s); x.setDate(s.getDate() + i); cells += cell(iso(x.getFullYear(), x.getMonth(), x.getDate()), x.getDate()); } }
+  const day = sortEv(a.ev.filter(e => e.date === a.sel)), up = sortEv(a.ev.filter(e => e.date >= TD)).slice(0, 5);
+  return `${topbar({ title: 'Agenda', sub: 'Seus encontros e lembretes', right: `<button class="iconbtn" data-act="agNew" aria-label="Novo compromisso">${icon('plus')}</button>` })}<div class="pad">
+<div class="tabs2"><button class="${a.v === 'mes' ? 'on' : ''}" data-act="agView:mes">Mês</button><button class="${a.v === 'sem' ? 'on' : ''}" data-act="agView:sem">Semana</button></div>
+<section class="card"><div class="agw" style="align-items:center;margin-bottom:8px"><button class="iconbtn" data-act="agNav:-1" aria-label="Anterior">${icon('back')}</button><b style="flex:3;text-align:center">${MES[mi]} ${y}</b><button class="iconbtn" data-act="agNav:1" aria-label="Próximo" style="transform:rotate(180deg)">${icon('back')}</button></div>
+<div class="cal">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}${cells}</div></section>
+<h3 class="sec">Dia ${fdt(a.sel)}</h3><section class="card">${day.length ? day.map(e => evRow(e)).join('') : '<p class="txt">Nenhum compromisso neste dia.</p>'}<button class="btn soft block" data-act="agNew">${icon('plus', 18)} Agendar ou criar lembrete</button></section>
+<h3 class="sec">Próximos encontros</h3><section class="card">${up.map(e => evRow(e, 1)).join('') || '<p class="txt">Nada agendado.</p>'}</section></div>`;
+};
+Object.assign(ACT, {
+  agSel(k) { const a = AGD(); a.sel = k; a.m = k.slice(0, 7); refresh(); },
+  agView(v) { AGD().v = v; refresh(); },
+  agNav(d) { const a = AGD(); let x; if (a.v === 'mes') { const [y, m] = a.m.split('-').map(Number); x = new Date(y, m - 1 + +d, 1); a.sel = iso(x.getFullYear(), x.getMonth(), 1); } else { x = new Date(a.sel + 'T12:00'); x.setDate(x.getDate() + 7 * +d); a.sel = iso(x.getFullYear(), x.getMonth(), x.getDate()); } a.m = a.sel.slice(0, 7); refresh(); },
+  agNew() { const a = AGD(); openSheet(`<h2>Novo compromisso</h2><label class="lbl" for="agT">Título</label><input id="agT" class="ta" style="min-height:48px" placeholder="Ex.: Conversa com o padrinho"><label class="lbl" for="agD">Data</label><input id="agD" type="date" class="ta" style="min-height:48px" value="${a.sel}"><label class="lbl" for="agH">Horário</label><input id="agH" type="time" class="ta" style="min-height:48px" value="18:00"><label class="lbl" for="agK">Tipo</label><select id="agK" class="ta" style="min-height:48px">${Object.keys(AK).map(k => `<option value="${k}">${AK[k][0]}</option>`).join('')}</select><label class="lbl" for="agX">Descrição</label><textarea id="agX" class="ta" rows="3"></textarea><button class="btn primary block" data-act="agSave">Salvar</button>`); },
+  agSave() { const t = $('#agT').value.trim(), d = $('#agD').value; if (!t || !d) { toast('Informe título e data.', 'err'); return; } const a = AGD(); a.ev.push({ id: 'a' + Date.now(), date: d, time: $('#agH').value || '09:00', k: $('#agK').value, t, d: $('#agX').value.trim() }); a.sel = d; a.m = d.slice(0, 7); closeOv(); if (cur !== 'agenda') go('agenda'); else refresh(); toast('Compromisso salvo'); }
+});
+const _h2 = V.home;
+V.home = () => { syncC(); const e = nextEv(); return _h2().replace('<h3 class="sec">Elo Descomplica</h3>', `<h3 class="sec">Minha Agenda</h3><section class="card">${e ? evRow(e, 1) : '<p class="txt">Nenhum compromisso agendado.</p>'}<button class="btn primary block" data-go="agenda">${icon('calendar', 18)} Ver calendário</button></section><h3 class="sec">Elo Descomplica</h3>`); };
+
+/* foto de perfil */
+const _pf = V.perfil;
+V.perfil = () => { syncC(); const u = S.user; return _pf().replace('class="card stats3 p3"', 'class="card stats3 p3" style="grid-template-columns:repeat(4,1fr)"').replace('<span>recomendação</span></div>', `<span>recomendação</span></div><div><b>${X().cands.length}</b><span>candidaturas</span></div>`).replace('<button class="btn soft mini" data-act="editProfile">', `<button class="btn soft mini" data-act="foto">${icon('user', 14)} ${u.photo ? 'Trocar foto' : 'Adicionar foto'}</button> <button class="btn soft mini" data-act="editProfile">`); };
+ACT.foto = () => { const u = S.user; S.fotoTmp = null; openSheet(`<h2>Foto do perfil</h2><div id="fPv" class="avatar a1 xl" style="margin:8px auto;${u.photo ? `background:url(${u.photo}) center/cover` : ''}">${u.photo ? '' : esc(initials(u.name))}</div><input id="fIn" type="file" accept="image/*" hidden><label class="btn soft block" for="fIn">Escolher da galeria ou dos arquivos</label><button class="btn primary block" id="fSave" data-act="fotoSave" disabled>Salvar foto</button>${u.photo ? '<button class="btn ghost block" data-act="fotoDel">Remover foto</button>' : ''}`); };
+ACT.fotoSave = () => { if (!S.fotoTmp) return; S.user.photo = S.fotoTmp; S.fotoTmp = null; closeOv(); refresh(); persist(); toast('Foto atualizada'); };
+ACT.fotoDel = () => { delete S.user.photo; closeOv(); refresh(); persist(); toast('Foto removida'); };
+document.addEventListener('change', e => {
+  if (e.target.id !== 'fIn' || !e.target.files[0]) return;
+  const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), m = Math.min(im.width, im.height); c.width = c.height = 320; c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 320, 320); S.fotoTmp = c.toDataURL('image/jpeg', .82); const pv = $('#fPv'); pv.style.background = `url(${S.fotoTmp}) center/cover`; pv.textContent = ''; $('#fSave').disabled = false; }; im.src = r.result; }; r.readAsDataURL(e.target.files[0]);
+});
+
+/* candidaturas: uma única lista (X().cands) para todos os fluxos */
+function syncC() {
+  const l = X().cands, c = S.candidatura;
+  if (c && !c.id) { c.id = 'c' + Date.now(); l.unshift({ id: c.id, t: c.vaga, e: c.empresa, st: 1, carta: !!c.carta, evolucao: !!c.evolucao, via: 'verificada', date: TODAY, link: '' }); }
+  l.forEach((x, i) => { if (!x.id) x.id = 'c' + Date.now() + i; if (!x.date) x.date = TODAY; });
+}
+['candidatura'].forEach(k => { const o = V[k]; V[k] = () => { syncC(); return o(); }; });
+V.candidaturas = () => { syncC(); const l = X().cands; return `${topbar({ title: 'Minhas candidaturas', sub: l.length + (l.length === 1 ? ' registrada' : ' registradas'), right: `<button class="iconbtn" data-go="cvAdapt" aria-label="Nova candidatura">${icon('plus')}</button>` })}<div class="pad">${l.length ? l.map((c, i) => `<article class="card"><span class="tag st${c.st + 1}">${STS[c.st]}</span><h3 style="margin-top:8px">${esc(c.t)}</h3><p class="txt">${esc(c.e)} · enviada em ${esc(c.date)}</p><div class="kw"><span class="tag">${c.cv ? 'Currículo adaptado' : 'Perfil do Elo'}</span><span class="tag">${c.ct ? 'Carta de apresentação' : 'Sem carta de apresentação'}</span><span class="tag ${c.carta ? 'ok' : ''}">${c.carta ? 'Com carta de recomendação verificada' : 'Sem carta de recomendação'}</span></div>${c.link ? `<p class="txt">${esc(c.link)}</p>` : ''}<div class="trio" style="grid-template-columns:1fr 1fr"><button class="btn soft" data-act="candSt:${i}">Mudar status</button><button class="btn orange" data-act="candTrain:${i}">${icon('mic', 18)} Treinar entrevista</button></div></article>`).join('') : `<div class="empty">${icon('briefcase', 28)}<b>Nenhuma candidatura ainda</b><p>Adapte seu currículo a uma vaga para salvar a primeira.</p><button class="btn primary" data-go="cvAdapt">Adaptar para uma vaga</button></div>`}</div>`; };
+
+/* currículo clássico e documentos separados */
+const classicCV = v => { const u = S.user, h = [...v.ok, ...SK.filter(k => !v.ok.includes(k))].join(', '); return `${u.name.toUpperCase()}\n${u.email}\n\nRESUMO PROFISSIONAL\nEstudante do curso técnico em ${u.course} (${u.school}), em busca da vaga de ${v.t} na ${v.e}, com interesse em ${u.area}.\n\nEXPERIÊNCIA PROFISSIONAL\nPrimeiro emprego: sem experiência registrada ainda.\n\nFORMAÇÃO ACADÊMICA\nCurso técnico em ${u.course}, ${u.school}\n\nHABILIDADES\n${h}\n\nPROJETOS E COMPETÊNCIAS\nDivulgação da feira da escola, em equipe de 5 pessoas`; };
+const _gen = ACT.genCV; ACT.genCV = () => { _gen(); const g = X().gen; g.cv = classicCV(g.vaga); g.tab = 'cv'; refresh(); };
+const svDoc = () => { const g = X().gen, e = $('#dT'); if (e && g) { (g.tab || 'cv') === 'cv' ? g.cv = e.value : g.carta = e.value; } };
+const dl = (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })); a.download = n; document.body.appendChild(a); a.click(); a.remove(); };
+V.cvReview = () => { const g = X().gen, t = g.tab || 'cv'; return `${topbar({ title: 'Revisar e aprovar', sub: g.vaga.t + ', ' + g.vaga.e })}<div class="pad">${demo()}<div class="tabs2"><button class="${t === 'cv' ? 'on' : ''}" data-act="gTab:cv">Meu currículo</button><button class="${t === 'ct' ? 'on' : ''}" data-act="gTab:ct">Carta de apresentação</button></div>
+<label class="lbl" for="dT">${t === 'cv' ? 'Currículo adaptado à vaga (editável)' : 'Carta de apresentação (editável)'}</label><textarea id="dT" class="ta" rows="13">${esc(t === 'cv' ? g.cv : g.carta)}</textarea>
+${t === 'cv' ? `<button class="btn ghost block" data-act="cmp">${g.cmp ? 'Ocultar' : 'Comparar com'} o original</button>${g.cmp ? `<section class="card"><h3>Currículo original</h3><pre class="pre">${esc(baseCV())}</pre></section>` : ''}<div class="banner">${icon('shield', 18)}<span>Mantém as seções clássicas e usa só o que já está no seu currículo. Nada é inventado.</span></div>` : `<div class="note">${icon('info', 16)} <span>A <b>carta de recomendação verificável</b> é outro documento, emitido por outra pessoa.</span></div>`}
+<div class="trio" style="grid-template-columns:1fr 1fr"><button class="btn soft" data-act="dlDoc:${t}">${icon('download', 18)} Baixar .txt</button><button class="btn soft" data-act="pdfDoc:${t}">${icon('file', 18)} Exportar PDF</button></div>
+${g.ok ? `<button class="btn primary block" data-go="candidaturas">${icon('send', 18)} Ver Minhas candidaturas</button>` : `<button class="btn primary block" data-act="approve">${icon('check', 18)} Aprovar e salvar candidatura</button>`}</div>`; };
+Object.assign(ACT, {
+  gTab(t) { svDoc(); X().gen.tab = t; refresh(); },
+  cmp() { svDoc(); X().gen.cmp = !X().gen.cmp; refresh(); },
+  dlDoc(t) { svDoc(); const g = X().gen; dl(t === 'cv' ? 'elo-curriculo.txt' : 'elo-carta-apresentacao.txt', t === 'cv' ? g.cv : g.carta); toast('Download iniciado'); },
+  pdfDoc(t) { svDoc(); const g = X().gen, f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f); f.srcdoc = `<pre style="font:14px/1.6 Arial;white-space:pre-wrap;margin:40px">${esc(t === 'cv' ? g.cv : g.carta)}</pre>`; f.onload = () => { f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }; toast('Escolha "Salvar como PDF" na impressão'); },
+  approve() { svDoc(); const x = X(), g = x.gen; if (g.ok) return; g.ok = true; x.cands.unshift({ id: 'c' + Date.now(), t: g.vaga.t, e: g.vaga.e, st: 0, carta: S.carta.emitida, cv: g.cv, ct: g.carta, kw: g.vaga.kw, date: TODAY, link: '' }); x.vaga2 = g.vaga; refresh(); toast('Candidatura salva como Preparando'); }
+});
+
+
+/* ===== v3: vídeo, quiz comentado, escolha do padrinho, explicações ===== */
+const addEnd = (h, a) => { const k = h.lastIndexOf('</div>'); return h.slice(0, k) + a + h.slice(k); };
+Object.assign(TAB, { video: 'carreira', quiz: 'carreira', escolherPadrinho: 'prep', padPerfil: 'prep', padComo: 'prep', simComo: 'prep' });
+MG[1][1].push(['heart', 'escolherPadrinho', 'Escolha seu padrinho'], ['info', 'padComo', 'Como funciona o padrinho']);
+MG[2][1].push(['info', 'simComo', 'Como funcionam as simulações']);
+const sec = a => a.map(f => `<section class="card"><h3>${f[0]}</h3><p class="txt">${f[1]}</p></section>`).join('');
+const det = a => a.map(f => `<details class="card faq"><summary><b>${f[0]}</b></summary><p class="txt">${f[1]}</p></details>`).join('');
+const VX = () => { const x = X(); if (!x.vp) Object.assign(x, { vp: {}, vd: {}, qz: null, qr: {} }); return x; };
+
+/* aulas em vídeo (VL: id, trilha, aula escrita ligada, título, descrição, minutos, arquivo de vídeo) */
+const VL = [
+  ['v1', 2, 'l2', 'Como funcionam os sistemas ATS', 'O que é um ATS, como organiza candidaturas e o que ele não decide sozinho.', 12, ''],
+  ['v2', 2, 'l3', 'Como sistemas automatizados leem currículos', 'Extração de texto e campos, e o que atrapalha: colunas, tabelas e ícones.', 11, ''],
+  ['v3', 1, 'l6', 'Aderência entre candidato e vaga', 'Como vaga e perfil são comparados e como interpretar o resultado.', 14, ''],
+  ['v4', 1, 'l5', 'IA nos processos seletivos', 'Onde a IA aparece: triagem, chatbots e agendamento de etapas.', 13, ''],
+  ['v5', 3, 'l11', 'Limites e riscos da automação', 'Vieses, erros e a importância da revisão humana.', 10, ''],
+  ['v6', 3, 'l10', 'Uso responsável da IA e dos seus dados', 'Cuidados com dados pessoais, LGPD e uso ético da IA na candidatura.', 15, '']];
+const fmt = s => pad2(Math.floor(s / 60)) + ':' + pad2(Math.floor(s % 60));
+let vt = null;
+const vState = () => { const x = VX(), L = VL.find(l => l[0] === x.vid); return [x, L, L[5] * 60, $('#vEl')]; };
+const vUpd = () => { const [x, L, sec2, e] = vState(), t = e ? e.currentTime : (x.vp[L[0]] || 0), s = $('#vSeek'), m = $('#vTm'); if (s) s.value = t; if (m) m.textContent = fmt(t) + ' / ' + fmt(sec2); };
+V.video = () => { const x = VX(), L = VL.find(l => l[0] === x.vid), s2 = L[5] * 60, p = x.vp[L[0]] || 0; return `${topbar({ title: L[3], sub: TR[L[1]][0] })}<div class="pad"><div class="plr" id="plr">${L[6] ? `<video id="vEl" src="${esc(L[6])}" playsinline></video>` : `<div class="plph">${icon('play', 40)}<b>Vídeo demonstrativo</b><small>Esta aula ainda não foi gravada. O player está pronto para receber o arquivo de vídeo.</small></div>`}<div class="plc"><button class="iconbtn" id="vPlay" data-act="vPlay" aria-label="Reproduzir ou pausar">▶</button><input type="range" id="vSeek" min="0" max="${s2}" value="${p}" aria-label="Progresso"><span id="vTm">${fmt(p)} / ${fmt(s2)}</span><input type="range" id="vVol" min="0" max="100" value="80" aria-label="Volume" style="max-width:64px"><button class="iconbtn" data-act="vFs" aria-label="Tela cheia">⛶</button></div></div>
+<section class="card"><span class="tag">${TR[L[1]][0]}</span> <span class="tag o">${L[5]} min</span><h3 style="margin-top:8px">${L[3]}</h3><p class="txt">${L[4]}</p>${p > 5 && !x.vd[L[0]] ? `<p class="txt">Você parou em ${fmt(p)}. Toque em reproduzir para retomar.</p>` : ''}</section>
+<button class="btn ${x.vd[L[0]] ? 'done' : 'primary'} block" data-act="vDone">${icon('check', 18)} ${x.vd[L[0]] ? 'Aula concluída' : 'Marcar como concluída'}</button><button class="btn soft block" data-act="aulaOpen:${L[2]}">Ver resumo escrito e atividade</button></div>`; };
+AFTER.video = () => { clearInterval(vt); vt = null; };
+Object.assign(ACT, {
+  vOpen(id) { VX().vid = id; go('video'); },
+  vPlay() { const [x, L, s2, e] = vState(); if (vt) { clearInterval(vt); vt = null; e && e.pause(); $('#vPlay').textContent = '▶'; return; }
+    $('#vPlay').textContent = '❚❚'; e && e.play();
+    vt = setInterval(() => { if (cur !== 'video') { clearInterval(vt); vt = null; return; } x.vp[L[0]] = e ? e.currentTime : Math.min(s2, (x.vp[L[0]] || 0) + 1); vUpd(); if (x.vp[L[0]] >= s2) { clearInterval(vt); vt = null; $('#vPlay').textContent = '▶'; toast('Fim da aula. Marque como concluída.'); } }, 1000); },
+  vFs() { const p = $('#plr'); p.requestFullscreen ? p.requestFullscreen() : toast('Tela cheia indisponível neste navegador.', 'err'); },
+  vDone() { const [x, L] = vState(); x.vd[L[0]] = true; x.done[L[2]] = true; refresh(); toast('Aula concluída'); }
+});
+document.addEventListener('input', e => { const id = e.target.id; if (id === 'vSeek') { const [x, L, , el] = vState(); x.vp[L[0]] = +e.target.value; if (el) el.currentTime = +e.target.value; vUpd(); } if (id === 'vVol') { const el = $('#vEl'); if (el) el.volume = e.target.value / 100; } });
+const _dc = V.descomplica;
+V.descomplica = () => { const x = VX(); return _dc().replace('<h3 class="sec">Trilhas</h3>', `<h3 class="sec">Aulas em vídeo</h3><p class="txt">Aulas de 10 a 15 minutos. Conteúdo demonstrativo: os vídeos ainda não foram gravados.</p>${VL.map(l => `<button class="hc" data-act="vOpen:${l[0]}"><span class="scb ${x.vd[l[0]] ? 'g' : 'c'}">${icon(x.vd[l[0]] ? 'check' : 'play', 22)}</span><div><b>${l[3]}</b><p>${l[5]} min · ${TR[l[1]][0]}${x.vp[l[0]] && !x.vd[l[0]] ? ' · parou em ' + fmt(x.vp[l[0]]) : ''}</p></div>${icon('chevron', 18)}</button>`).join('')}<h3 class="sec">Trilhas</h3>`); };
+
+/* quiz da trilha com correção comentada */
+const _tr = V.trilha; V.trilha = () => addEnd(_tr(), `<button class="btn orange block" data-act="qzStart:${X().tr || 0}">${icon('check', 18)} Fazer o quiz da trilha</button>`);
+V.quiz = () => {
+  const q = VX().qz, Ls = lsOf(q.i);
+  if (!q.fin) { const l = Ls[q.a.length]; return `${topbar({ title: 'Quiz: ' + TR[q.i][0], sub: 'Pergunta ' + (q.a.length + 1) + ' de ' + Ls.length })}<div class="pad"><section class="card"><p class="txt" style="font-size:16px;color:var(--t)">${l[7]}</p><div class="opts">${l[8].map((o, j) => `<button class="opt" data-act="qzAns:${j}"><span>${o}</span></button>`).join('')}</div></section></div>`; }
+  const ok = q.a.filter((a, k) => a === Ls[k][9]).length, pct = Math.round(ok / Ls.length * 100), wrong = Ls.filter((l, k) => q.a[k] !== l[9]), r = recomenda();
+  return `${topbar({ title: 'Correção comentada', sub: TR[q.i][0] })}<div class="pad"><section class="hero score"><div class="score-n"><b>${ok}/${Ls.length}</b><span>${pct}% de acertos</span></div></section>
+${Ls.map((l, k) => { const hit = q.a[k] === l[9]; return `<section class="card"><span class="tag ${hit ? 'ok' : 'warn'}">${hit ? 'Acertou' : 'Errou'}</span><h3 style="margin-top:8px">${l[7]}</h3><p class="txt"><b>Sua resposta:</b> ${l[8][q.a[k]]}</p>${hit ? '' : `<p class="txt"><b>Correta:</b> ${l[8][l[9]]}</p>`}<p class="txt"><b>Por quê:</b> ${l[3]}</p><p class="txt"><b>Exemplo no mercado de trabalho:</b> ${l[4]}</p><p class="txt"><b>Como aplicar:</b> na próxima candidatura, confira esse ponto antes de enviar. Aula: ${l[2]}.</p></section>`; }).join('')}
+<section class="card"><h3>Conteúdos para revisar</h3>${wrong.length ? `<ul class="lst">${wrong.map(l => `<li>${l[2]}</li>`).join('')}</ul>` : '<p class="txt">Nenhum. Você acertou tudo.</p>'}${r ? `<h3>Próxima aula sugerida</h3><p class="txt">${r[0][2]}</p>` : ''}</section>
+<button class="btn primary block" data-act="${wrong.length ? 'aulaOpen:' + wrong[0][0] : 'qzCont'}">Revisar conteúdo</button><button class="btn soft block" data-act="qzStart:${q.i}">Refazer quiz</button><button class="btn ghost block" data-act="qzCont">Continuar aprendizado</button></div>`;
+};
+Object.assign(ACT, {
+  qzStart(i) { VX().qz = { i: +i, a: [], fin: false }; go('quiz'); },
+  qzAns(j) { const x = VX(), q = x.qz, Ls = lsOf(q.i); q.a.push(+j); if (q.a.length === Ls.length) { q.fin = true; x.qr[q.i] = Math.round(q.a.filter((a, k) => a === Ls[k][9]).length / Ls.length * 100); } refresh(); },
+  qzCont() { go('descomplica'); }
+});
+const _au = V.aula;
+V.aula = () => { let h = _au(); const a = X().aula; if (a && a.step === 2 && a.q !== undefined) { const l = LS.find(z => z[0] === a.id); h = h.replace('<button class="btn primary block" data-act="aulaNext">Concluir aula</button>', `<section class="card"><span class="tag ${a.q === l[9] ? 'ok' : 'warn'}">${a.q === l[9] ? 'Acertou' : 'Errou'}</span><p class="txt"><b>Correta:</b> ${l[8][l[9]]}</p><p class="txt"><b>Por quê:</b> ${l[3]}</p><p class="txt"><b>Exemplo:</b> ${l[4]}</p></section><button class="btn primary block" data-act="aulaNext">Concluir aula</button>`); } return h; };
+
+/* escolha do padrinho (perfis fictícios) */
+const PD = [
+  ['pd1', 'Rafael Almeida', 'Gerente de Marketing', 'Nuvem Bank', 'Marketing', 'Administração. 9 anos em marketing de serviços financeiros.', 'Ajudo jovens a organizar a própria história e a escrever um currículo claro.', 1, ['Currículo', 'Entrevistas', 'Marketing digital']],
+  ['pd2', 'Carolina Lima', 'Analista de RH Sênior', 'Sabor Express', 'Recursos Humanos', 'Psicologia. 7 anos em recrutamento e seleção.', 'Mostro como recrutadores leem currículos e como se preparar para triagens.', 1, ['Triagem', 'Currículo', 'ATS']],
+  ['pd3', 'Bruno Tavares', 'Desenvolvedor Pleno', 'Pixel Lab', 'Tecnologia', 'Técnico em Informática. Trajetória em desenvolvimento web.', 'Apoio quem busca o primeiro emprego em tecnologia e a montar um portfólio.', 0, ['Portfólio', 'Carreira em TI']],
+  ['pd4', 'Marina Duarte', 'Coordenadora de Vendas', 'Casa Brasil', 'Vendas', 'Gestão Comercial. 11 anos no varejo.', 'Converso sobre atendimento, comunicação e crescimento no varejo.', 1, ['Comunicação', 'Entrevistas']],
+  ['pd5', 'Eduardo Reis', 'Analista Financeiro', 'Nuvem Bank', 'Finanças', 'Ciências Contábeis. 6 anos em finanças.', 'Oriento sobre organização, números no currículo e rotina de trabalho.', 0, ['Currículo', 'Finanças']],
+  ['pd6', 'Paula Mendes', 'Designer de Produto', 'Pixel Lab', 'Design', 'Design Gráfico. Atua com produtos digitais.', 'Ajudo a apresentar projetos e a construir um portfólio objetivo.', 1, ['Portfólio', 'Currículo criativo']]];
+const PST = ['Solicitação enviada', 'Aguardando resposta', 'Acompanhamento iniciado'];
+const PF2 = () => S.pf2 || (S.pf2 = { area: 'Todas', cargo: 'Todos', emp: 'Todas', disp: false });
+const uniq = i => [...new Set(PD.map(p => p[i]))];
+const fsel = (k, lab, all, o) => `<label class="lbl" for="pf_${k}">${lab}</label><select id="pf_${k}" data-pf="${k}" class="ta" style="min-height:44px"><option>${all}</option>${o.map(v => `<option ${PF2()[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+V.escolherPadrinho = () => { const f = PF2(), l = PD.filter(p => (f.area === 'Todas' || p[4] === f.area) && (f.cargo === 'Todos' || p[2] === f.cargo) && (f.emp === 'Todas' || p[3] === f.emp) && (!f.disp || p[7]));
+  return `${topbar({ title: 'Escolha seu Padrinho', sub: 'Você decide com quem conversar' })}<div class="pad"><div class="banner">${icon('info', 18)}<span>Pedir acompanhamento não significa que o profissional já aceitou. Perfis fictícios, para demonstração.</span></div>${fsel('area', 'Área de atuação', 'Todas', uniq(4))}${fsel('cargo', 'Cargo', 'Todos', uniq(2))}${fsel('emp', 'Empresa', 'Todas', uniq(3))}<button class="swrow" data-act="pfDisp"><div><b>Só quem tem disponibilidade</b></div><span class="sw ${f.disp ? 'on' : ''}"><i></i></span></button>
+${l.length ? l.map(p => `<button class="hc" data-act="pdOpen:${p[0]}">${av(p[1], 'md')}<div><b>${p[1]}</b><p>${p[2]}, ${p[3]}</p><span class="tag">${p[4]}</span> <span class="tag ${p[7] ? 'ok' : 'warn'}">${p[7] ? 'Disponível' : 'Sem vagas agora'}</span></div>${icon('chevron', 18)}</button>`).join('') : '<div class="empty"><b>Nenhum profissional com esses filtros</b></div>'}</div>`; };
+V.padPerfil = () => { const p = PD.find(z => z[0] === S.pdId2), r = S.pdReq && S.pdReq.id === p[0] ? S.pdReq : null;
+  return `${topbar({ title: p[1], sub: p[2] + ', ' + p[3] })}<div class="pad"><section class="card" style="text-align:center">${av(p[1], 'xl')}<h3 style="margin-top:10px">${p[1]}</h3><span class="tag">${p[4]}</span> <span class="tag ${p[7] ? 'ok' : 'warn'}">${p[7] ? 'Disponível para acompanhar' : 'Sem vagas agora'}</span></section>
+${sec([['Formação e trajetória', p[5]], ['Apresentação', p[6]], ['Como pode contribuir', 'Revisar seu currículo, conversar sobre carreira nos encontros mensais e orientar sua preparação. Não garante vaga nem indicação.']])}<section class="card"><h3>Pode orientar em</h3><div class="tags">${p[8].map(t => `<span class="tag">${t}</span>`).join('')}</div></section>
+${r ? `<div class="banner">${icon('clock', 18)}<span><b>${PST[r.st]}.</b> ${r.st < 2 ? 'O profissional ainda não aceitou.' : 'Etapa demonstrativa.'}</span></div>` : `<button class="btn primary block" ${p[7] ? '' : 'disabled'} data-act="pdReq">${icon('send', 18)} Solicitar acompanhamento</button>`}</div>`; };
+const pdBlock = () => { const r = S.pdReq; if (!r) return `<button class="btn primary block" data-go="escolherPadrinho">${icon('users', 18)} Escolha seu padrinho</button>`; const p = PD.find(z => z[0] === r.id);
+  return `<section class="card"><h3>Padrinho escolhido por você</h3><p class="txt"><b>${p[1]}</b>, ${p[2]}, ${p[3]}</p><span class="tag ${r.st === 2 ? 'ok' : 'o'}">${PST[r.st]}</span>${r.st < 2 ? '<p class="txt">Ainda não houve aceite. No protótipo, as etapas avançam manualmente (demonstração).</p><button class="btn soft block" data-act="pdNext">Simular próxima etapa (demonstração)</button>' : '<p class="txt">Etapa demonstrativa. Em uso real, só aparece quando o profissional aceita.</p>'}<button class="btn ghost block" data-go="escolherPadrinho">Escolher outro padrinho</button></section>`; };
+const _pd2 = V.padrinho; V.padrinho = () => _pd2().replace('<h3 class="sec">Seus encontros</h3>', `${pdBlock()}<button class="btn soft block" data-go="padComo">${icon('info', 18)} Como funciona o Padrinho de Currículo?</button><h3 class="sec">Seus encontros</h3>`);
+const _pf3 = V.perfil; V.perfil = () => _pf3().replace('<h3>Meu padrinho</h3>', '<h3>Meu padrinho</h3>' + (S.pdReq ? `<p class="txt"><b>Escolhido: ${PD.find(z => z[0] === S.pdReq.id)[1]}</b> · ${PST[S.pdReq.st]}</p>` : ''));
+Object.assign(ACT, {
+  pdOpen(id) { S.pdId2 = id; go('padPerfil'); },
+  pfDisp() { PF2().disp = !PF2().disp; refresh(); },
+  pdReq() { const id = S.pdId2; modal({ icon: 'send', title: 'Solicitar acompanhamento?', text: 'Vamos enviar sua solicitação. Isso não significa que o profissional já aceitou: ele precisa responder.', ok: 'Enviar solicitação', onOk() { closeOv(); S.pdReq = { id, st: 0 }; go('padPerfil', { replace: true }); toast('Solicitação enviada'); } }); },
+  pdNext() { S.pdReq.st = Math.min(2, S.pdReq.st + 1); refresh(); }
+});
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.pf; if (k) { PF2()[k] = e.target.value; refresh(); } });
+
+/* explicações */
+V.padComo = () => `${topbar({ title: 'Como funciona o Padrinho de Currículo?' })}<div class="pad"><div class="banner">${icon('shield', 18)}<span><b>O padrinho não garante vaga nem indicação automática.</b> Ele orienta, acompanha e constrói uma relação de confiança com o tempo.</span></div>${sec([
+  ['O que é', 'Um profissional que acompanha você na preparação para o mercado de trabalho.'],
+  ['Qual é o papel', 'Dar orientação, revisar seu currículo e contar como é a rotina na área. Ele não busca vaga por você.'],
+  ['Como acontece o acompanhamento', 'Você escolhe um padrinho, envia a solicitação e espera a resposta. Se ele aceitar, vocês combinam as conversas.'],
+  ['Encontros mensais', 'Um encontro por mês, na Agenda, com horário combinado entre vocês. Você pode pedir orientações entre os encontros.'],
+  ['O que trabalhar', 'Currículo, carreira, preparação para entrevistas, networking e metas profissionais.'],
+  ['Como pedir orientação', 'Pela página do padrinho: envie uma mensagem ou peça a revisão do currículo.'],
+  ['Evolução até uma indicação', 'Com o tempo e o seu desenvolvimento, o padrinho pode conhecer bem o seu trabalho e, se achar adequado, indicar você ou escrever uma recomendação. Isso é uma decisão dele.']])}
+<h3 class="sec">Perguntas frequentes</h3>${det([['O padrinho consegue uma vaga para mim?', 'Não. Ele orienta e acompanha.'], ['Posso escolher qualquer profissional?', 'Você escolhe e solicita, mas o profissional precisa aceitar.'], ['Posso trocar de padrinho?', 'Sim, na página de escolha.'], ['Tem custo?', 'No protótipo, não há cobrança.']])}<button class="btn primary block" data-go="escolherPadrinho">Escolher meu padrinho</button></div>`;
+V.simComo = () => `${topbar({ title: 'Como funcionam as Simulações com IA?' })}<div class="pad"><div class="banner">${icon('info', 18)}<span><b>Transparência:</b> no protótipo, a avaliação é demonstrativa e baseada em respostas escritas. O app não analisa voz, expressões faciais nem linguagem corporal.</span></div>${sec([
+  ['Objetivo', 'Treinar entrevistas em um ambiente seguro e acompanhar sua evolução. É um treino, não uma avaliação oficial.'],
+  ['Como as perguntas são elaboradas', 'Vêm de um banco de perguntas comuns em entrevistas de entrada. Ao treinar para uma candidatura, elas usam a vaga e suas palavras-chave.'],
+  ['O que é avaliado', 'Suas respostas escritas, em quatro indicadores: Comunicação, Clareza, Objetividade e Segurança. As notas do protótipo são estimativas demonstrativas.'],
+  ['Como funciona o feedback', 'Ao final você vê as notas, o que foi observado e sugestões de melhoria.'],
+  ['Como a evolução é acompanhada', 'Cada simulação entra em Minha evolução, com gráfico e competências.'],
+  ['Como usar as recomendações', 'Releia o feedback, ajuste suas respostas e refaça a simulação.']])}
+<h3 class="sec">Perguntas frequentes</h3>${det([['A IA substitui uma entrevista real?', 'Não. Ela só ajuda a praticar.'], ['Existe uma resposta certa?', 'Não. O importante é ser claro, objetivo e verdadeiro.'], ['A IA avalia meu currículo ou minhas respostas?', 'Suas respostas escritas na simulação. O currículo é analisado em outra área.'], ['O que acontece com minhas respostas?', 'Ficam salvas só neste navegador, no armazenamento local. Nada é enviado a servidores.'], ['Posso fazer quantas simulações quiser?', 'Sim.'], ['Como acompanho minha evolução?', 'Pelo gráfico em Minha evolução.']])}<button class="btn primary block" data-act="simOk">Entendi, ir para as simulações</button></div>`;
+ACT.simOk = () => { S.simIntro = true; go('sim'); };
+const _ss = ACT.startSim; ACT.startSim = () => { if (!S.simIntro) { go('simComo'); return; } _ss(); };
+const _sm2 = V.sim; V.sim = () => _sm2().replace('<h3 class="sec">Escolha a vaga para treinar</h3>', `<button class="btn soft block" data-go="simComo">${icon('info', 18)} Entenda como funciona a Simulação com IA</button><h3 class="sec">Escolha a vaga para treinar</h3>`);
+
+
+/* ===== v3.1: foto do perfil em todas as áreas (mesma imagem de S.user.photo) ===== */
+const meCard = t => `<section class="card"><h3>${t}</h3><div class="rowl" style="pointer-events:none">${av(S.user.name, 'md')}<div><b>${esc(S.user.name)}</b><p>${esc(S.user.course)} · interesse em ${esc(S.user.area)}</p><p>${esc(S.user.school)}</p></div></div></section>`;
+const _h3 = V.home; V.home = () => _h3().replace(/<button class="avatar a1 sm"[^>]*>[^<]*<\/button>/, `<button class="avatar a1 sm" data-go="perfil" aria-label="Abrir perfil" style="${S.user.photo ? `background:url(${S.user.photo}) center/cover;color:transparent` : ''}">${esc(initials(S.user.name))}</button>`);
+const _rd = V.rede; V.rede = () => _rd().replace('<div class="netcount">', meCard('Seu cartão de apresentação') + '<div class="netcount">');
+const _nw = V.networking; V.networking = () => _nw().replace('<div class="tabs2"', meCard('Como você aparece nos encontros') + '<div class="tabs2"');
+const _pd3 = V.padrinho; V.padrinho = () => _pd3().replace('<h3 class="sec">Seus encontros</h3>', meCard('Você, como seu padrinho vê') + '<h3 class="sec">Seus encontros</h3>');
 
 /* ===== inicialização ===== */
 function init() {
