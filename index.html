@@ -1223,7 +1223,7 @@ function countUp(el) {
 }
 
 const AFTER = {
-  splash() { timer = setTimeout(() => { if (cur === 'splash') go('onboarding'); }, 2600); },
+  splash() { timer = setTimeout(() => { if (cur === 'splash') go(S.user && S.user.name && S.user.email && S.user.school ? 'home' : 'onboarding'); }, 2600); },
   simRun(el) { const a = $('#ans', el); if (a) { a.value = S.sim.draft || ''; syncAns(); a.focus({ preventScroll: true }); } },
   simFeedback() { if (S.fbLoading) timer = setTimeout(() => { S.fbLoading = false; if (cur === 'simFeedback') refresh(); }, 1700); },
   verificar() { if (S.vLoading) timer = setTimeout(() => { S.vLoading = false; if (cur === 'verificar') refresh(); }, 1300); }
