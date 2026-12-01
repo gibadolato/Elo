@@ -567,6 +567,10 @@ body.kb .tabbar{display:none}
 .mgh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;background:none;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cd);padding:8px 4px}.mgh.ac{color:#263238}.chv{transition:transform .2s;display:inline-flex}.chv.o{transform:rotate(90deg)}.mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;border-radius:14px;padding:6px 8px;font-weight:700;font-size:15px;text-align:left}.mrow .scb{width:38px;height:38px;border-radius:12px;flex:none}.mrow.on{background:var(--cl);color:var(--cd);box-shadow:inset 3px 0 0 var(--c)}.pre{white-space:pre-wrap;font-size:13px;line-height:1.55;margin:0}
 
 .plr{background:#263238;border-radius:18px;overflow:hidden;color:#fff;margin-bottom:12px}.plr video{width:100%;display:block}.plph{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:28px 18px;background:linear-gradient(135deg,#087F8C,#263238)}.plph small{color:#D5F3F6}.plc{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1b2428}.plc .iconbtn{color:#fff;flex:none}.plc input[type=range]{flex:1;min-width:0;accent-color:#08B8C8}.plc span{font-size:12px;white-space:nowrap}.faq summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.splash .splash-sub{font-size:14px;font-weight:500;max-width:290px;margin-top:10px;opacity:.9;line-height:1.45}
+.ob{overflow-y:auto}.ob-art{min-height:96px}.ob-k{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cd);background:#E3F7F9;border-radius:99px;padding:4px 10px;margin-bottom:8px}
+.obf{display:grid;gap:7px;margin-top:12px}.obf>div{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:7px 10px;font-weight:700;font-size:13.5px;line-height:1.3;color:#263238;box-shadow:0 1px 6px rgba(8,127,140,.1);animation:fadein .5s both}.obf .scb{width:32px;height:32px;border-radius:10px;flex:none}
+.ob-btns{display:flex;gap:8px;align-items:center}.ob-foot .ob-btns .btn{min-width:0;padding-inline:18px}.ob-foot .ob-btns .btn.primary{min-width:130px}
 </style>
 </head>
 <body>
@@ -594,7 +598,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const initials = n => n.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const firstName = n => (n.trim().split(/\s+/)[0] || '');
-const TODAY = '08/10/2026';
+const D = (() => {
+  const p2 = n => String(n).padStart(2, '0'), M3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], MN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const isoOf = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, from = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const o = { now: () => new Date(), iso: () => isoOf(new Date()), isoOf, from, add: (k, n) => { const d = from(k); d.setDate(d.getDate() + n); return isoOf(d); }, br: k => `${k.slice(8)}/${k.slice(5, 7)}/${k.slice(0, 4)}`, short: k => `${k.slice(8)}/${k.slice(5, 7)}`, mon: k => M3[+k.slice(5, 7) - 1], monthName: k => MN[+k.slice(5, 7) - 1], wd: k => WD[from(k).getDay()], year: () => new Date().getFullYear(), month: () => new Date().getMonth() + 1, day: () => new Date().getDate(), diff: (a, b) => Math.round((from(b) - from(a)) / 864e5), time: () => { const n = new Date(); return `${p2(n.getHours())}:${p2(n.getMinutes())}`; } };
+  o.today = () => o.br(o.iso()); return o;
+})();
+const TODAY = D.today();
 
 /* ===== ícones (traço, sem biblioteca externa) ===== */
 const IC = {
@@ -685,6 +695,7 @@ const EV = [
   { id: 'e2', d: '22', m: 'out', t: 'Encontro com Recrutadores', s: 'Como se destacar em processos seletivos', h: '18h30 às 20h', n: 54, k: 'Recrutadores', ic: 'briefcase', g: ['Beatriz Nogueira', 'Thiago Santos'], desc: 'Recrutadores contam o que observam em currículos, entrevistas e dinâmicas, e respondem às suas dúvidas.' },
   { id: 'e3', d: '29', m: 'out', t: 'Networking entre ex-alunos', s: 'Conexões que podem abrir portas', h: '19h às 21h', n: 71, k: 'Ex-alunos', ic: 'link', g: ['Camila Duarte', 'Diego Martins', 'Juliana Rocha'], desc: 'Encontro mensal de ex-alunos de todas as turmas, com apresentações rápidas e conversas guiadas.' }
 ];
+EV.forEach((e, i) => { const k = D.add(D.iso(), [7, 14, 21][i]); e.date = k; e.d = k.slice(8); e.m = D.mon(k); e.s += ' · evento ilustrativo'; });
 
 const SIMS = [
   { short: 'Estágio em Marketing', title: 'Entrevista para Estágio em Marketing',
@@ -717,19 +728,19 @@ const PF = [
 ];
 
 const OB = [
-  { t: 'Conheça quem já chegou lá.', d: 'Entre na rede de ex-alunos da sua escola técnica e converse com profissionais que começaram onde você está.', art: 'net' },
-  { t: 'Tenha alguém ao seu lado.', d: 'O Padrinho de Currículo acompanha o seu trabalho, vê sua evolução de perto e pode indicar você com confiança.', art: 'duo' },
-  { t: 'Esteja pronto antes da oportunidade chegar.', d: 'Simule entrevistas com IA, receba feedback na hora e acompanhe sua evolução a cada simulação.', art: 'ai' }
+  { k: 'Conectar', t: 'Seu futuro começa com boas conexões.', d: 'Conectamos você a profissionais que já trilharam caminhos semelhantes ao seu, por meio da rede de ex-alunos da sua escola.', art: 'net', f: [['users', 'Rede de ex-alunos'], ['search', 'Busca por área, empresa e cargo'], ['link', 'Networking guiado e encontros com profissionais']] },
+  { k: 'Preparar', t: 'Você não precisa se preparar sozinho.', d: 'Escolha um profissional para acompanhar sua evolução, participe de encontros e treine entrevistas com simulações e feedbacks.', art: 'duo', f: [['heart', 'Escolha do Padrinho de Currículo'], ['calendar', 'Acompanhamento e encontros mensais'], ['mic', 'Simulações de entrevista com IA'], ['trend', 'Feedback e acompanhamento da evolução']] },
+  { k: 'Conquistar', t: 'Transforme sua preparação em oportunidades.', d: 'Crie e adapte seu currículo para cada vaga, aprenda como funcionam os processos seletivos e construa recomendações profissionais verificáveis.', art: 'ai', f: [['file', 'Elo Currículo Inteligente'], ['shield', 'Currículos adequados a sistemas ATS'], ['school', 'Elo Descomplica: recrutamento, automação e IA'], ['award', 'Cartas de recomendação verificáveis por link ou QR Code']] }
 ];
 
 /* ===== estado ===== */
 const defaults = () => ({
-  user: { name: 'Giovanna Souza', email: 'giovanna.souza@email.com', school: SCHOOL, course: 'Administração', area: 'Marketing' },
+  user: { name: '', email: '', school: '', course: '', area: '' },
   sims: [55, 62, 69],
   comp: { 'Comunicação': 70, 'Clareza': 65, 'Objetividade': 78, 'Segurança': 63 },
   feedbacks: 6, simDone: false, runs: 0,
-  carta: { emitida: false, emissor: 'padrinho', code: 'EL-2026-8F3K' },
-  candidatura: null, nextMeeting: '18/10', nextTime: '18h30',
+  carta: { emitida: false, emissor: 'padrinho', code: 'EL-' + D.year() + '-8F3K' },
+  candidatura: null, nextMeeting: D.short(D.add(D.iso(), 10)), nextTime: '18h30',
   events: {}, requests: {}, proId: 'p1',
   filters: { q: '', area: 'Todas', cargo: 'Todos', empresa: 'Todas', disp: false },
   netTab: 'proximos', simRole: 0, sim: null, lastResult: null, fbLoading: false, ob: 0,
@@ -773,7 +784,7 @@ function nextStep() {
   if (S.candidatura) return { cls: 'ok', t: 'Candidatura enviada!', d: `${S.candidatura.vaga} na ${S.candidatura.empresa}, com a carta verificada anexada.`, btn: 'Ver minha carta', go: 'carta' };
   if (S.carta.emitida) return { cls: '', t: 'Sua carta está pronta.', d: 'Anexe a recomendação verificável a uma candidatura real.', btn: 'Candidatar-me', go: 'candidatura' };
   if (S.simDone) return { cls: '', t: 'Peça sua carta de recomendação.', d: 'Você concluiu a simulação. Agora seu padrinho já pode emitir a carta.', btn: 'Pedir carta', go: 'carta' };
-  return { cls: '', t: 'Você tem uma simulação marcada para amanhã.', d: 'Mutirão de Simulação para Estágio em Marketing, dia 09/10 às 14h.', btn: 'Preparar agora', go: 'sim' };
+  return { cls: '', t: 'Você tem uma simulação marcada para amanhã.', d: `Mutirão de Simulação para Estágio em Marketing, amanhã (${D.short(D.add(D.iso(), 1))}) às 14h. Evento ilustrativo.`, btn: 'Preparar agora', go: 'sim' };
 }
 
 /* ---------- splash ---------- */
@@ -782,8 +793,9 @@ V.splash = () => `
   <div class="logo-wrap">${logoMark(88)}</div>
   <h1>Elo</h1>
   <p>Conexões que abrem portas.</p>
+  <p class="splash-sub">Conexões humanas, preparação profissional e tecnologia para abrir caminhos.</p>
   <div class="loadbar"><i></i></div>
-  <button class="splash-skip" data-go="onboarding">Toque para começar</button>
+  <button class="splash-skip" ${S.user && S.user.name && S.user.email && S.user.school ? 'data-go="home"' : 'data-act="startOb"'}>Toque para começar</button>
 </div>`;
 
 /* ---------- onboarding ---------- */
@@ -793,32 +805,35 @@ const ART = {
   ai: `<svg viewBox="0 0 280 210" aria-hidden="true"><rect x="36" y="38" width="208" height="134" rx="24" fill="#fff" opacity=".92"/><g fill="#08B8C8">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<rect class="w" style="--i:${i}" x="${62 + i * 16}" y="${95 - (i % 3 + 1) * 6}" width="8" height="${(i % 3 + 1) * 12 + 6}" rx="4"/>`).join('')}</g><rect x="62" y="140" width="156" height="10" rx="5" fill="#E8FAFC"/><rect x="62" y="140" width="112" height="10" rx="5" fill="#B8E986"/><g transform="translate(196 44)" fill="#FF9F43"><path d="M12 0l2.6 7.4L22 10l-7.4 2.6L12 20l-2.6-7.4L2 10l7.4-2.6z"/></g></svg>`
 };
 V.onboarding = () => {
+  S.ob = Math.min(Math.max(+S.ob || 0, 0), OB.length - 1);
   const o = OB[S.ob], last = S.ob === OB.length - 1;
   return `
 <div class="ob">
   <div class="ob-top"><span class="ob-count">${S.ob + 1} de ${OB.length}</span><button class="link" data-go="cadastro">Pular</button></div>
   <div class="ob-art">${ART[o.art]}</div>
-  <div class="ob-body"><h1>${o.t}</h1><p>${o.d}</p></div>
+  <div class="ob-body"><span class="ob-k">${o.k}</span><h1>${o.t}</h1><p>${o.d}</p>
+    <div class="obf">${o.f.map((f, i) => `<div style="animation-delay:${i * .08}s"><span class="scb ${['c', 'o', 'g', 'c'][i]}">${icon(f[0], 18)}</span><span>${f[1]}</span></div>`).join('')}</div></div>
   <div class="ob-foot">
     <div class="dots" aria-hidden="true">${OB.map((_, i) => `<i class="${i === S.ob ? 'on' : ''}"></i>`).join('')}</div>
-    <button class="btn primary" data-act="obNext">${last ? 'Começar' : 'Próximo'}</button>
+    <div class="ob-btns">${S.ob > 0 ? '<button class="btn ghost" data-act="obPrev">Voltar</button>' : ''}<button class="btn primary" data-act="obNext">${last ? 'Criar meu perfil' : 'Próximo'}</button></div>
   </div>
 </div>`;
 };
 
 /* ---------- cadastro ---------- */
 const sel = (id, label, opts, val) => `<div class="field"><label for="${id}">${label}</label><div class="selw"><select id="${id}">${opts.map(o => `<option ${o === val ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('chevdown', 18)}</div></div>`;
+const csel = (id, label, ph, opts, val) => `<div class="field"><label for="${id}">${label}</label><div class="selw"><select id="${id}" required><option value="" disabled ${val ? '' : 'selected'}>${ph}</option>${opts.map(o => `<option ${o === val ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('chevdown', 18)}</div><small class="err" id="e-${id}"></small></div>`;
 V.cadastro = () => `
 <div class="cad">
   <button class="iconbtn" data-act="back" aria-label="Voltar">${icon('back')}</button>
   <div class="cad-h"><div class="cad-logo">${logoMark(34, '#087F8C', '#FF9F43')}</div><h1>Entre pela sua escola</h1><p>Sua escola técnica é a porta de entrada. Ela confirma quem você é e conecta você aos ex-alunos.</p></div>
-  <div class="field"><label for="f-nome">Nome</label><input id="f-nome" type="text" value="${esc(S.user.name)}" autocomplete="off"><small class="err" id="e-nome"></small></div>
-  <div class="field"><label for="f-email">E-mail</label><input id="f-email" type="email" value="${esc(S.user.email)}" autocomplete="off"><small class="err" id="e-email"></small></div>
-  ${sel('f-escola', 'Escola', [SCHOOL, 'Instituto Técnico Novo Caminho', 'Centro de Formação Aurora'], S.user.school)}
-  ${sel('f-curso', 'Curso', ['Administração', 'Marketing', 'Informática', 'Logística', 'Design Gráfico'], S.user.course)}
-  ${sel('f-area', 'Área de interesse', ['Marketing', 'Tecnologia', 'Design', 'Finanças', 'RH', 'Logística', 'Administração'], S.user.area)}
+  <div class="field"><label for="f-nome">Nome completo</label><input id="f-nome" type="text" placeholder="Digite seu nome completo" value="${esc(S.user.name || '')}" autocomplete="name"><small class="err" id="e-nome"></small></div>
+  <div class="field"><label for="f-email">E-mail</label><input id="f-email" type="email" placeholder="Digite seu e-mail" value="${esc(S.user.email || '')}" autocomplete="email"><small class="err" id="e-email"></small></div>
+  ${csel('f-escola', 'Escola', 'Selecione sua escola', [SCHOOL, 'Instituto Técnico Novo Caminho', 'Centro de Formação Aurora'], S.user.school)}
+  ${csel('f-curso', 'Curso', 'Selecione seu curso', ['Administração', 'Marketing', 'Informática', 'Logística', 'Design Gráfico'], S.user.course)}
+  ${csel('f-area', 'Área de interesse', 'Selecione sua área', ['Marketing', 'Tecnologia', 'Design', 'Finanças', 'RH', 'Logística', 'Administração'], S.user.area)}
   <button class="btn primary block" id="btnCad" data-act="cadSubmit">Entrar na rede</button>
-  <p class="fine">Dados fictícios, só para demonstração.</p>
+  <p class="fine">Seus dados ficam salvos só neste dispositivo.</p>
 </div>`;
 
 /* ---------- home ---------- */
@@ -940,16 +955,16 @@ ${topbar({ title: 'Networking guiado', sub: 'Encontros mensais da sua rede', bac
 V.padrinho = () => {
   const p = PADRINHO;
   const items = [
-    { t: 'Encontro 1: conhecendo seu objetivo', d: '12/08', st: 'done' },
-    { t: 'Encontro 2: currículo e posicionamento', d: '09/09', st: 'done' },
-    { t: 'Encontro 3: simulação de entrevista', d: '23/09', st: 'done' },
+    { t: 'Encontro 1: conhecendo seu objetivo', d: D.short(D.add(D.iso(), -56)), st: 'done' },
+    { t: 'Encontro 2: currículo e posicionamento', d: D.short(D.add(D.iso(), -28)), st: 'done' },
+    { t: 'Encontro 3: simulação de entrevista', d: D.short(D.add(D.iso(), -14)), st: 'done' },
     { t: 'Encontro 4: preparação para candidatura', d: `Em andamento, próximo em ${S.nextMeeting}`, st: 'doing' }
   ];
   return `
 ${topbar({ title: 'Seu Padrinho de Currículo', sub: 'Quem conhece o seu trabalho e pode indicar você', back: false, big: true, right: menuBtn() })}
 <div class="pad">
   <section class="card padc">
-    <div class="padc-h">${av(p.n, 'lg')}<div><h2>${esc(p.n)}</h2><p>Gerente de Marketing | Nuvem Bank</p><span class="tag ok"><i class="dotg"></i>Acompanha você desde agosto</span></div></div>
+    <div class="padc-h">${av(p.n, 'lg')}<div><h2>${esc(p.n)}</h2><p>Gerente de Marketing | Nuvem Bank</p><span class="tag ok"><i class="dotg"></i>Acompanha você desde ${D.monthName(D.add(D.iso(), -56))}</span></div></div>
     <div class="stats3">
       <div><b>4</b><span>encontros, 3 concluídos</span></div>
       <div><b id="nm">${S.nextMeeting}</b><span>próximo encontro, ${S.nextTime}</span></div>
@@ -978,7 +993,7 @@ ${topbar({ title: 'Simulação', sub: 'Mutirão de Simulação de Entrevistas', 
     <p>Simule situações reais e descubra onde pode melhorar.</p>
     <div class="wave" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
   </section>
-  <div class="card mut"><div class="mut-ic">${icon('calendar', 20)}</div><div class="mut-b"><b>Mutirão de amanhã</b><p>09/10, 14h, conduzido por IA. 32 jovens inscritos.</p></div><span class="tag warn">Amanhã</span></div>
+  <div class="card mut"><div class="mut-ic">${icon('calendar', 20)}</div><div class="mut-b"><b>Mutirão de amanhã</b><p>${D.short(D.add(D.iso(), 1))}, 14h, conduzido por IA. Evento ilustrativo.</p></div><span class="tag warn">Amanhã</span></div>
   <h3 class="sec">Escolha a vaga para treinar</h3>
   <div class="chips scroll">${SIMS.map((s, i) => `<button class="chip ${i === S.simRole ? 'on' : ''}" data-act="pickRole:${i}">${s.short}</button>`).join('')}</div>
   <section class="card sess">
@@ -1267,9 +1282,9 @@ const ACT = {
   modalOk() { const f = modalCb; closeOv(); modalCb = null; f && f(); },
   notifs() {
     openSheet(`<h2>Notificações</h2><div class="nlist">
-      <div class="nitem"><span class="scb o">${icon('calendar', 18)}</span><div><b>Mutirão de Simulação amanhã, 14h</b><p>Sessão de Estágio em Marketing conduzida por IA.</p></div></div>
+      <div class="nitem"><span class="scb o">${icon('calendar', 18)}</span><div><b>Mutirão de Simulação amanhã, 14h</b><p>Sessão de Estágio em Marketing conduzida por IA. Evento ilustrativo.</p></div></div>
       <div class="nitem"><span class="scb c">${icon('heart', 18)}</span><div><b>Rafael confirmou o encontro de ${S.nextMeeting}</b><p>Prepare seu currículo atualizado.</p></div></div>
-      <div class="nitem"><span class="scb g">${icon('users', 18)}</span><div><b>Roda de Marketing em 15/10</b><p>38 jovens e profissionais já estão inscritos.</p></div></div></div>`);
+      <div class="nitem"><span class="scb g">${icon('users', 18)}</span><div><b>Roda de Marketing em ${D.short(EV[0].date)}</b><p>Evento ilustrativo da rede.</p></div></div></div>`);
   },
   obNext() { if (S.ob < OB.length - 1) { S.ob++; refresh(); } else go('cadastro'); },
   cadSubmit(btn) {
@@ -1300,7 +1315,7 @@ const ACT = {
   reqConversa(id) {
     const p = PRO(id);
     openSheet(`<h2>Pedir conversa com ${esc(firstName(p.n))}</h2><p class="txt">Uma conversa rápida de 15 minutos, por chat ou vídeo.</p>
-      <div class="slots" role="radiogroup">${['Qui, 09/10 às 18h', 'Sex, 10/10 às 12h30', 'Seg, 13/10 às 19h'].map((s, i) => `<button class="slot ${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}" data-act="slot">${s}</button>`).join('')}</div>
+      <div class="slots" role="radiogroup">${[[1, '18h'], [2, '12h30'], [5, '19h']].map(([n, h]) => { const k = D.add(D.iso(), n); return D.wd(k) + ', ' + D.short(k) + ' às ' + h; }).map((s, i) => `<button class="slot ${i === 0 ? 'on' : ''}" role="radio" aria-checked="${i === 0}" data-act="slot">${s}</button>`).join('')}</div>
       <label class="lbl" for="msg">Mensagem</label><textarea id="msg" class="ta" rows="4">Olá, ${esc(firstName(p.n))}! Sou aluna da ${SCHOOL} e gostaria de conhecer sua trajetória em ${esc(p.a)}. Posso te fazer algumas perguntas?</textarea>
       <button class="btn primary block" data-act="sendConversa:${id}">${icon('send', 18)} Enviar pedido</button>`);
   },
@@ -1332,7 +1347,7 @@ const ACT = {
   /* padrinho */
   agendar() {
     openSheet(`<h2>Agendar próximo encontro</h2><p class="txt">Escolha um horário com ${esc(firstName(PADRINHO.n))}. O encontro 4 prepara sua candidatura.</p>
-      <div class="slots" role="radiogroup">${[['18/10', '18h30'], ['19/10', '19h'], ['21/10', '12h30']].map((s, i) => `<button class="slot ${s[0] === S.nextMeeting ? 'on' : ''}" role="radio" aria-checked="${s[0] === S.nextMeeting}" data-act="pickSlot:${s[0]}:${s[1]}">${s[0]} às ${s[1]}</button>`).join('')}</div>
+      <div class="slots" role="radiogroup">${[[D.short(D.add(D.iso(), 10)), '18h30'], [D.short(D.add(D.iso(), 11)), '19h'], [D.short(D.add(D.iso(), 13)), '12h30']].map((s, i) => `<button class="slot ${s[0] === S.nextMeeting ? 'on' : ''}" role="radio" aria-checked="${s[0] === S.nextMeeting}" data-act="pickSlot:${s[0]}:${s[1]}">${s[0]} às ${s[1]}</button>`).join('')}</div>
       <button class="btn primary block" data-act="confirmAgenda">Confirmar horário</button>`);
     S.pick = [S.nextMeeting, S.nextTime];
   },
@@ -1600,15 +1615,15 @@ ACT.menu = function () {
 ACT.mgT = n => { S.mo[n] = S.mo[n] === false; ACT.menu(); };
 
 /* agenda */
-const pad2 = n => String(n).padStart(2, '0'), iso = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`, TD = '2026-10-08';
+const pad2 = n => String(n).padStart(2, '0'), iso = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`, TD = D.iso();
 const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const AK = { padrinho: ['Padrinho', 'c', 'heart'], net: ['Networking', 'o', 'link'], roda: ['Roda de conversa', 'g', 'users'], sim: ['Simulação de entrevista', 'c', 'mic'], aula: ['Aula ao vivo', 'g', 'school'], lem: ['Lembrete', 'o', 'bell'] };
-const AGD = () => S.ag || (S.ag = { sel: TD, m: '2026-10', v: 'mes', ev: [
-  { id: 'a1', date: '2026-10-15', time: '19:00', k: 'roda', t: 'Roda de Marketing', d: 'Conversa com empreendedores e ex-alunos.' },
-  { id: 'a2', date: '2026-10-18', time: '18:30', k: 'padrinho', t: 'Encontro com o padrinho', d: 'Revisão do currículo.' },
-  { id: 'a3', date: '2026-10-20', time: '17:00', k: 'sim', t: 'Simulação de entrevista', d: 'Treino com perguntas de Marketing.' },
-  { id: 'a4', date: '2026-10-22', time: '18:30', k: 'net', t: 'Encontro com Recrutadores', d: 'Como se destacar em processos seletivos.' },
-  { id: 'a5', date: '2026-10-29', time: '19:00', k: 'net', t: 'Networking entre ex-alunos', d: 'Apresentações rápidas e conversas guiadas.' }] });
+const AGD = () => S.ag || (S.ag = { sel: TD, m: TD.slice(0, 7), v: 'mes', ev: [
+  { id: 'a1', date: D.add(TD, 7), time: '19:00', k: 'roda', t: 'Roda de Marketing', d: 'Conversa com empreendedores e ex-alunos. (evento ilustrativo)' },
+  { id: 'a2', date: D.add(TD, 10), time: '18:30', k: 'padrinho', t: 'Encontro com o padrinho', d: 'Revisão do currículo. (evento ilustrativo)' },
+  { id: 'a3', date: D.add(TD, 5), time: '17:00', k: 'sim', t: 'Simulação de entrevista', d: 'Treino com perguntas de Marketing. (evento ilustrativo)' },
+  { id: 'a4', date: D.add(TD, 14), time: '18:30', k: 'net', t: 'Encontro com Recrutadores', d: 'Como se destacar em processos seletivos. (evento ilustrativo)' },
+  { id: 'a5', date: D.add(TD, 21), time: '19:00', k: 'net', t: 'Networking entre ex-alunos', d: 'Apresentações rápidas e conversas guiadas. (evento ilustrativo)' }] });
 const fdt = k => k.slice(8) + '/' + k.slice(5, 7);
 const sortEv = l => l.slice().sort((p, q) => (p.date + p.time).localeCompare(q.date + q.time));
 const nextEv = () => sortEv(AGD().ev.filter(e => e.date >= TD))[0];
@@ -1792,6 +1807,32 @@ const _h3 = V.home; V.home = () => _h3().replace(/<button class="avatar a1 sm"[^
 const _rd = V.rede; V.rede = () => _rd().replace('<div class="netcount">', meCard('Seu cartão de apresentação') + '<div class="netcount">');
 const _nw = V.networking; V.networking = () => _nw().replace('<div class="tabs2"', meCard('Como você aparece nos encontros') + '<div class="tabs2"');
 const _pd3 = V.padrinho; V.padrinho = () => _pd3().replace('<h3 class="sec">Seus encontros</h3>', meCard('Você, como seu padrinho vê') + '<h3 class="sec">Seus encontros</h3>');
+
+
+/* ===== v4: migração pontual dos dados fictícios e datas dinâmicas ===== */
+(function migrate() {
+  const u = S.user || {};
+  if (u.name === 'Giovanna Souza' && u.email === 'giovanna.souza@email.com') S.user = Object.assign({ name: '', email: '', school: '', course: '', area: '' }, u.photo ? { photo: u.photo } : {});
+  if (S.nextMeeting === '18/10' && S.nextTime === '18h30') S.nextMeeting = defaults().nextMeeting;
+  const a = S.ag;
+  if (a) {
+    const old = { a1: '2026-10-15', a2: '2026-10-18', a3: '2026-10-20', a4: '2026-10-22', a5: '2026-10-29' }, off = { a1: 7, a2: 10, a3: 5, a4: 14, a5: 21 };
+    (a.ev || []).forEach(e => { if (old[e.id] && e.date === old[e.id]) { e.date = D.add(TD, off[e.id]); if (!/ilustrativo/.test(e.d || '')) e.d = (e.d || '') + ' (evento ilustrativo)'; } });
+    a.sel = TD; a.m = TD.slice(0, 7);
+  }
+})();
+S.ob = 0;
+Object.assign(ACT, { startOb() { S.ob = 0; go('onboarding'); }, obPrev() { if (S.ob > 0) { S.ob--; refresh(); } } });
+ACT.cadSubmit = function (btn) {
+  const nome = $('#f-nome').value.trim(), email = $('#f-email').value.trim(), esc2 = $('#f-escola').value, cur2 = $('#f-curso').value, ar = $('#f-area').value;
+  const er = { nome: nome.split(/\s+/).filter(Boolean).length < 2 ? 'Informe seu nome completo.' : '', email: /^\S+@\S+\.\S+$/.test(email) ? '' : 'Digite um e-mail válido, como nome@email.com.', 'f-escola': esc2 ? '' : 'Selecione sua escola.', 'f-curso': cur2 ? '' : 'Selecione seu curso.', 'f-area': ar ? '' : 'Selecione sua área.' };
+  let bad = false; Object.keys(er).forEach(k => { const e = $('#e-' + k); if (e) e.textContent = er[k]; const f = $(k.startsWith('f-') ? '#' + k : '#f-' + k); if (f) f.classList.toggle('bad', !!er[k]); if (er[k]) bad = true; });
+  if (bad) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); return; }
+  S.user = Object.assign(S.user || {}, { name: nome, email, school: esc2, course: cur2, area: ar });
+  persist(); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Entrando na rede…';
+  setTimeout(() => { go('home', { reset: true }); toast('Você entrou na rede da ' + S.user.school); }, 1000);
+};
+{ const d0 = D.iso(); document.addEventListener('visibilitychange', () => { if (!document.hidden && D.iso() !== d0) { persist(); location.reload(); } }); }
 
 /* ===== inicialização ===== */
 function init() {
