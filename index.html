@@ -1517,7 +1517,247 @@ V.aula = () => {
   if (st === 3) b = `<section class="success"><div class="vcheck">${icon('check', 44)}</div><h1>Aula concluída</h1><p>${l[2]}</p></section><button class="btn primary block" data-go="descomplica">Voltar ao Descomplica</button>`;
   return `${topbar({ title: l[2], sub: 'Aula de 3 a 5 min · etapa ' + Math.min(st + 1, 3) + ' de 3' })}<div class="pad"><div class="bar big"><i data-w="${Math.round(st / 3 * 100)}"></i></div>${b}</div>`;
 };
-V.decod = () => { const x = X(), v = x.dtxt || ''; let out = ''; if (x.dres) { const d = x.dres; out = `<section class="card"><h3>Em palavras simples</h3><p class="txt">${d.resumo}</p><h3>Competências obrigatórias</h3>${chips(d.ob, 'ok')}<h3>Competências desejáveis</h3>${chips(d.de, 'warn')}<h3>Termos técnicos</h3><ul class="lst">${d.gl.map(g => `<li><b>${g[0]}:</b> ${g[1]}</li>`).join('') || '<li>Nenhum termo difícil encontrado.</li>'}</ul></section>`; } return `${topbar({ title: 'Decodificador de vagas', sub: 'Cole a descrição da vaga' })}<div class="pad">${demo()}<textarea id="dt" class="ta" rows="6" placeholder="Cole a descrição da vaga…">${esc(v)}</textarea><button class="btn ghost block" data-act="decodSample">Usar vaga de exemplo</button><button class="btn primary block" data-act="decodRun">${icon('sparkle', 18)} Decodificar</button><div style="height:14px"></div>${out}</div>`; };
+/* ===== Decodificador de vagas: análise demonstrativa local por reconhecimento de palavras-chave =====
+   Sem IA, sem rede, sem bibliotecas. Dicionário próprio (DEC_RAW), separado das listas globais KW e SK.
+   Formato: kind|Rótulo|termo;termo;…|Nome=definição (opcional). kind: h = hard skill, s = soft skill, t = ferramenta/idioma, g = só glossário.
+   Termos aceitam: "*" no fim de palavra (prefixo), "!a,b" não seguido de, "<a,b" não precedido de, "@a,b" exige uma destas palavras na frase.
+   Para ampliar: acrescente linhas ao dicionário; as categorias começam com "#". */
+const DEC = (() => {
+  const DEC_RAW = `
+#Marketing e comunicação
+h|Redes sociais|redes sociais;midia social;midias sociais;social media;gestao de canais digitais;canais digitais;gestao de perfis
+h|Criação de conteúdo|criacao de conteudo;criacao de conteudos;producao de conteudo;producao de conteudos;conteudo digital;conteudos digitais;criacao de posts;criar conteudo;produzir conteudo;producao de textos
+h|Marketing digital|marketing digital;campanhas digitais;midia digital;comunicacao digital;midia paga;trafego pago;google ads;meta ads;e-mail marketing;email marketing
+h|Métricas e indicadores|metrica*;indicadores;indicadores de desempenho;analise de desempenho;engajamento;kpi*;acompanhamento de resultados
+h|SEO|seo;otimizacao para mecanismos de busca;otimizacao de busca|SEO/otimização para mecanismos de busca=conjunto de práticas para melhorar a visibilidade de conteúdos nos mecanismos de busca.
+h|Copywriting|copywriting;copywriter*;redacao publicitaria;textos persuasivos;escrita persuasiva
+h|Branding|branding;gestao de marca;posicionamento de marca;identidade de marca
+h|Relatórios|relatorio*;elaboracao de relatorios
+h|Design gráfico|design grafico;criacao de artes;edicao de imagens;edicao de video*;identidade visual
+h|Pesquisa de mercado|pesquisa de mercado;pesquisas de mercado;analise de mercado;analise de concorrencia
+h|Organização de eventos|organizacao de eventos;producao de eventos;eventos corporativos
+h|Vendas|vendas;prospeccao;negociacao;atendimento comercial;pos venda;pos vendas
+t|Canva|canva
+t|Pacote Adobe|photoshop;illustrator;premiere;after effects;figma;capcut
+t|Google Analytics|google analytics;ga4
+#Administração e finanças
+t|Excel|excel;microsoft excel;ms excel;planilhas eletronicas;planilha eletronica;planilhas do excel;excel avancado
+t|Pacote Office|pacote office;microsoft office;ms office;office 365;ferramentas de escritorio;powerpoint;word|Pacote Office/Microsoft Office=conjunto de programas de escritório, como Word, Excel e PowerPoint.
+t|Google Workspace|google workspace;google sheets;planilhas google;google docs;google drive;g suite
+h|Controle de planilhas|controle de planilhas;elaboracao de planilhas;manutencao de planilhas;organizacao de planilhas;planilhas
+h|Contas a pagar e receber|contas a pagar;contas a receber;gestao financeira;controle de pagamentos;fluxo de caixa;conciliacao bancaria;rotinas financeiras;cobranca
+h|Faturamento|faturamento;emissao de notas fiscais;emissao de nota fiscal;emissao de nfe;processamento de notas;notas fiscais;nota fiscal|Faturamento/emissão de notas fiscais=processo de emitir e controlar as notas fiscais e cobranças de vendas e serviços.
+t|ERP|erp;sistema erp;sistemas erp;sistema de gestao empresarial;sistemas de gestao empresarial;sap;totvs;protheus|ERP/sistema de gestão empresarial=sistema que integra diferentes processos de gestão de uma organização.
+t|CRM|crm;gestao de relacionamento com clientes;salesforce;hubspot;pipedrive|CRM/gestão de relacionamento com clientes=sistema utilizado para organizar o relacionamento com clientes.
+h|Atendimento ao cliente|atendimento ao cliente;atendimento aos clientes;atendimento ao publico;atendimento;suporte ao cliente;relacionamento com clientes;relacionamento com o cliente;atender clientes;sac
+h|Organização documental|organizacao de documentos;organizacao de arquivos;arquivamento;gestao documental;controle de documentos;arquivo de documentos
+h|Rotinas administrativas|rotinas administrativas;rotina administrativa;apoio administrativo;suporte administrativo;atividades administrativas;backoffice;back office|Back office/backoffice=atividades de apoio internas da empresa, sem contato direto com o cliente.
+h|Recrutamento e seleção|recrutamento;selecao de candidatos;triagem de curriculos;entrevistas de selecao
+h|Departamento pessoal|departamento pessoal;folha de pagamento;admissao e demissao;ponto eletronico
+h|Contabilidade|contabilidade;lancamentos contabeis;conciliacao contabil;escrituracao
+h|Compras|compras;cotacao de precos;cotacoes;pedidos de compra
+#Tecnologia e dados
+t|SQL|sql;consultas a bancos de dados;consultas a banco de dados;banco de dados;bancos de dados;mysql;postgresql|SQL=linguagem usada para consultar e organizar informações em bancos de dados.
+t|Python|python;programacao em python
+t|Power BI|power bi;powerbi;dashboards;dashboard;visualizacao de dados;tableau;looker studio|Dashboard=painel visual que reúne indicadores para acompanhar resultados.
+h|Análise de dados|analise de dados;analise de indicadores;interpretacao de indicadores;tratamento de dados;limpeza de dados
+t|HTML e CSS|html;css;html5;css3;desenvolvimento de paginas web;desenvolvimento web;front end
+t|JavaScript|javascript;typescript;programacao para aplicacoes web;react;node js
+t|Git e GitHub|git;github
+h|Suporte técnico|suporte tecnico;suporte de ti;suporte em ti;atendimento de ti;help desk;helpdesk;service desk;suporte a usuarios;suporte ao usuario;resolucao de problemas tecnicos|Help desk=central de suporte que ajuda usuários a resolver problemas técnicos.
+h|Manutenção de computadores|manutencao de computadores;manutencao de microcomputadores;manutencao de equipamentos de informatica;montagem de computadores;formatacao de computadores;instalacao de softwares;hardware
+h|Redes de computadores|redes de computadores;rede de computadores;infraestrutura de redes;redes lan;tcp ip;cabeamento estruturado;roteadores;redes!sociais,social,de relacionamento@computador*,windows,suporte,infra*,servidor*,linux,hardware,ti,informatica
+h|Windows|windows;microsoft windows;windows server;active directory
+h|Linux|linux;ubuntu
+h|Segurança da informação|seguranca da informacao;ciberseguranca;seguranca digital;backup
+#Logística e operações
+h|Controle de estoque|controle de estoque;controle de estoques;gestao de estoque;gestao de estoques;estoque;estoques
+h|Inventário|inventario;contagem de estoque;contagem ciclica
+t|WMS|wms;sistema wms;sistema de gerenciamento de armazem;sistema de gerenciamento de armazens;warehouse management|WMS/sistema de gerenciamento de armazém=sistema utilizado para administrar operações de armazenamento.
+h|Logística reversa|logistica reversa;retorno de produtos;gestao de devolucoes;devolucoes|Logística reversa/devoluções=retorno de produtos do cliente para a empresa, como devoluções e trocas.
+h|Supply chain|supply chain;cadeia de suprimentos;cadeia de abastecimento|Supply chain/cadeia de suprimentos=cadeia de suprimentos: todas as etapas de produção e entrega de um produto.
+h|Roteirização|roteirizacao;planejamento de rotas;rotas de entrega|Roteirização/planejamento de rotas=planejamento dos melhores caminhos para realizar entregas.
+h|Gestão de fornecedores|gestao de fornecedores;relacionamento com fornecedores;cadastro de fornecedores;negociacao com fornecedores
+h|Conferência de mercadorias|conferencia de mercadorias;conferencia de produtos;conferencia de cargas;recebimento de mercadorias;conferencia de notas
+h|Separação e expedição|separacao de pedidos;expedicao;picking;embalagem de produtos
+h|Acompanhamento de entregas|acompanhamento de entregas;acompanhamento de pedidos;rastreamento de entregas;controle de entregas
+h|Logística|logistica;operacoes logisticas;armazenagem;almoxarifado;transporte de mercadorias
+#Idiomas
+t|Inglês|ingles;english;fluencia em ingles;ingles intermediario;ingles avancado;conhecimento de ingles
+t|Espanhol|espanhol;spanish
+#Competências comportamentais
+s|Comunicação|comunicacao;boa comunicacao;comunicacao interpessoal;comunicacao clara;comunicacao eficaz;comunicativ*;se comunicar;comunicar se;comunicar bem;expressao verbal;facilidade de comunicacao;habilidade de comunicacao
+s|Organização|organizacao!de documentos,de arquivos,de eventos,de planilhas<a,da,na,esta,nesta,desta,nossa,pela,sua,as,das;organizado;organizada;boa organizacao;senso de organizacao;capacidade de organizacao;organizacao pessoal;planejamento;gestao de prioridades;gestao do tempo;priorizacao de tarefas
+s|Trabalho em equipe|trabalho em equipe;trabalhar em equipe;atuacao em equipe;espirito de equipe;trabalho em grupo;colaboracao;colaborativ*
+s|Proatividade|proatividade;proativ*;iniciativa;atitude proativa
+s|Criatividade|criatividade;criativ*;pensamento criativo;inovacao;inovador*
+s|Adaptabilidade|adaptabilidade;flexibilidade;facilidade de adaptacao;facilidade para se adaptar;se adaptar
+s|Liderança|lideranca;capacidade de lideranca;gestao de equipes;liderar equipes;liderar
+s|Pensamento analítico|pensamento analitico;capacidade analitica;visao analitica;perfil analitico;senso analitico;raciocinio logico;pensamento critico
+s|Resolução de problemas|resolucao de problemas;resolver problemas;facilidade para resolver problemas;solucao de problemas;resolutiv*
+s|Responsabilidade|senso de responsabilidade;comprometimento;comprometid*;pontualidade;pontual
+s|Aprendizado contínuo|aprendizado continuo;vontade de aprender;aprendizagem rapida;facilidade de aprendizado;facilidade para aprender;disposicao para aprender;aprender rapido
+s|Atenção a detalhes|atencao aos detalhes;atencao a detalhes;detalhista
+s|Empatia|empatia;escuta ativa
+s|Ética e sigilo|etica;confidencialidade;sigilo
+s|Autonomia|autonomia;trabalhar de forma independente
+#Glossário (termos explicados, sem competência associada)
+g|KPI|kpi*;indicadores chave de desempenho;indicador chave de desempenho|KPI/indicador chave de desempenho/indicadores chave de desempenho=indicador-chave de desempenho utilizado para acompanhar resultados.
+g|ATS|ats|ATS=sistema utilizado para organizar e acompanhar candidaturas.
+g|SLA|sla|SLA=prazo combinado para atender ou resolver uma solicitação.
+g|OKR|okr|OKR=método de definir objetivos e resultados-chave para acompanhar metas.
+g|B2B|b2b|B2B=empresa que vende para outras empresas.
+g|B2C|b2c|B2C=empresa que vende diretamente para o consumidor final.
+g|LGPD|lgpd|LGPD=lei brasileira de proteção de dados pessoais.
+g|CLT|clt;carteira assinada|CLT/carteira assinada=contrato de trabalho com carteira assinada.
+g|Home office|home office;trabalho remoto|Home office/trabalho remoto=trabalho feito remotamente, fora do escritório.
+g|Híbrido|hibrido|Híbrido=modelo com parte do trabalho presencial e parte remota.
+g|Estágio|estagio;estagiario*|Estágio/estagiário=experiência prática ligada à sua formação, com acompanhamento e prazo definido.
+g|Jovem aprendiz|jovem aprendiz;menor aprendiz|Jovem aprendiz/menor aprendiz=programa de aprendizagem para jovens, que une trabalho e curso.
+g|Trainee|trainee|Trainee=programa de formação para quem está começando a carreira em uma empresa.
+`;
+  const DEC_IGN = ['ti','rh','pj','sa','ltda','me','mei','epp','cnpj','cpf','cep','ead','fgts','vr','vt','va','ong','pcd','ltd'];
+  const DEC_OB = ['obrigatori*','necessari*','exigid*','exige*','exigimos','indispensav*','imprescindiv*','essencia*','fundamenta*','deve ter','devera ter','precisa ter','pre requisito*','must have','obrigatoriamente'];
+  const DEC_DE = ['desejavel','desejaveis','diferencial','diferenciais','preferencialmente','plus','nice to have','bem vind*','valorizamos','sera valorizad*','ponto positivo','pontos positivos','bonus'];
+  const DEC_HEAD = /^(?:requisitos?(?: obrigatorios?| indispensaveis| minimos)?|pre ?requisitos?|qualificacoes|exigencias|diferenciais?|desejavel|desejaveis|atividades(?: e responsabilidades)?|principais atividades|responsabilidades|principais responsabilidades|o que voce (?:vai|ira) fazer|o que esperamos(?: de voce)?|beneficios|o que oferecemos|perfil(?: da vaga| desejado)?|sobre a vaga|descricao da vaga|conhecimentos(?: desejaveis| obrigatorios)?)$/;
+  const DEC_TRIG = /(?:auxiliar[a-z]*\s+(?:n[aoe]s?|em|com|ao?)|apoi[a-z]*\s+(?:n[aoe]s?|em|com|ao?)|responsave[li]s? (?:por|pel[oa]s?)|responsabilidades? (?:de|do|da|incluem)|atividades? (?:de|como|incluem)|rotina de|atuara (?:com|n[aoe]s?|em)|realizar[a-z]*|executar[a-z]*|elaborar[a-z]*|acompanhar[a-z]*)\s+/;
+
+  /* normalização que preserva o comprimento: minúsculas, sem acentos; nf() troca pontuação por espaço */
+  const unit = (c, keep) => { const d = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return d.length === 1 && (/[a-z0-9]/.test(d) || (keep && /[^\s]/.test(d))) ? d : (keep && /\s/.test(c) ? ' ' : (keep && d.length === 1 ? d : ' ')); };
+  const fd = s => { let o = ''; for (let i = 0; i < s.length; i++) o += unit(s[i], true); return o; };
+  const nf = s => { let o = ''; for (let i = 0; i < s.length; i++) o += unit(s[i], false); return o; };
+  const tok = (t, pl) => { const k = nf(String(t).replace(/\*/g, '0star0')).trim().split(/\s+/); return k.map((w, i) => w.slice(-6) === '0star0' ? w.slice(0, -6) + '[a-z0-9]*' : w + (pl && i === k.length - 1 ? '(?:s|es)?' : '')).join('\\s+'); };
+  const mk = (t, pl) => new RegExp('(^|[^a-z0-9])(' + tok(t, pl) + ')(?![a-z0-9])', 'g');
+  const lst = s => s.split(',').map(x => nf(x).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const startsW = (str, a) => a.some(w => str === w || str.indexOf(w + ' ') === 0);
+  const endsW = (str, a) => a.some(w => str === w || str.slice(-w.length - 1) === ' ' + w);
+
+  const ENT = [], KNOWN = {};
+  let cat = '';
+  DEC_RAW.split('\n').forEach(l => {
+    l = l.trim(); if (!l) return; if (l[0] === '#') { cat = l.slice(1); return; }
+    const p = l.split('|'), e = { id: ENT.length, kind: p[0], label: p[1], cat, terms: [], gl: null };
+    p[2].split(';').forEach(sp => {
+      const q = sp.split(/([!<@])/), o = { re: mk(q[0].trim(), true), na: [], nb: [], cx: null };
+      for (let i = 1; i < q.length; i += 2) { if (q[i] === '!') o.na = lst(q[i + 1]); else if (q[i] === '<') o.nb = lst(q[i + 1]); else o.cx = new RegExp('(^|[^a-z0-9])(?:' + q[i + 1].split(',').map(x => tok(x.trim())).join('|') + ')(?![a-z0-9])'); }
+      e.terms.push(o); nf(q[0]).trim().split(/\s+/).forEach(w => { if (w) KNOWN[w] = 1; });
+    });
+    if (p[3]) { const g = p[3].split('='), nm = g[0].split('/'); e.gl = [nm[0], g.slice(1).join('=')]; e.gn = nm.map(x => mk(x.trim(), true)); }
+    ENT.push(e);
+  });
+  const MK = { ob: DEC_OB.map(t => mk(t)), de: DEC_DE.map(t => mk(t)) };
+
+  const cand = (n) => {
+    const out = [];
+    ENT.forEach(e => { if (e.kind === 'g') return; e.terms.forEach(o => {
+      if (o.cx && !o.cx.test(n)) return;
+      o.re.lastIndex = 0; let m;
+      while ((m = o.re.exec(n))) {
+        const s = m.index + m[1].length, en = s + m[2].length;
+        if (o.na.length && startsW(n.slice(en).replace(/^\s+/, ''), o.na)) continue;
+        if (o.nb.length && endsW(n.slice(0, s).replace(/\s+$/, ''), o.nb)) continue;
+        out.push({ e, s, en });
+      }
+    }); });
+    out.sort((a, b) => (b.en - b.s) - (a.en - a.s) || a.s - b.s);
+    const acc = []; out.forEach(c => { if (!acc.some(a => c.s < a.en && c.en > a.s)) acc.push(c); });
+    return acc;
+  };
+  const marks = (n) => {
+    const r = [];
+    ['ob', 'de'].forEach(cl => MK[cl].forEach(re => { re.lastIndex = 0; let m; while ((m = re.exec(n))) { const s = m.index + m[1].length; if (cl === 'ob' && /(?:^|\s)(?:nao|nem|sem)\s+(?:\S+\s+){0,2}$/.test(n.slice(Math.max(0, s - 28), s))) continue; r.push({ s, en: s + m[2].length, cl }); } }));
+    return r;
+  };
+  const splitItems = (str) => {
+    const t = str.replace(/[.;:\s]+$/, '').trim(), f = fd(t), out = []; let last = 0, m;
+    const re = /,\s*|\s+(?:e|ou)\s+(?=(?:[a-z]+(?:cao|coes|mento|mentos|gem|ncia|ncias|dade|ria)|controle|suporte|apoio|inventario|emissao|atendimento)\b)/g;
+    while ((m = re.exec(f))) { out.push(t.slice(last, m.index)); last = m.index + m[0].length; }
+    out.push(t.slice(last));
+    return out.map(x => x.replace(/^(?:e|ou)\s+/i, '').trim()).filter(x => x.length > 3).map(x => x[0].toUpperCase() + x.slice(1));
+  };
+  const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+  const low1 = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+  const analyze = (text) => {
+    const raw = String(text || '').normalize('NFC').replace(/\r/g, '').trim();
+    if (!raw) return { v: 2, status: 'empty' };
+    if (/^https?:\/\/\S+$/i.test(raw) || /^www\.\S+$/i.test(raw)) return { v: 2, status: 'link' };
+    if (raw.split(/\s+/).length < 8) return { v: 2, status: 'short' };
+    const byId = {}, act = [], unk = [], gl = {}; let sec = '', title = '', first = true;
+    raw.split('\n').forEach(line => {
+      line = line.replace(/^[\s•·*–—\-\u2022]+/, '').trim(); if (!line) return;
+      const hf = nf(line).trim().replace(/\s+/g, ' ');
+      if (hf.length < 60 && DEC_HEAD.test(hf) && !/\w[.]$/.test(line)) { sec = /obrigat|indispens|pre ?requisito|minimo|exigenc/.test(hf) ? 'ob' : /diferencia|desejav/.test(hf) ? 'de' : /atividade|responsabilidade|fazer/.test(hf) ? 'act' : /beneficio|oferecemos/.test(hf) ? 'ben' : 'neu'; return; }
+      (line.match(/[^.!?;]+(?:[.!?;]+|$)/g) || []).forEach(s => {
+        s = s.trim(); if (s.length < 2) return;
+        let isTitle = false; if (first) { first = false; if (s.length <= 90 && raw.length - s.length > 20 && /estagi|aprendiz|trainee|auxiliar|assistente|analista|atendente|operador|vendedor|junior|vaga/.test(fd(s))) { title = s.replace(/[.!?;:]+$/, ''); isTitle = true; } }
+        if (sec === 'ben') return;
+        const f = fd(s), n = nf(s), mk2 = marks(n), cs = isTitle ? [] : cand(n);
+        cs.forEach(c => {
+          let cl = sec === 'ob' ? 'ob' : sec === 'de' ? 'de' : 'un', best = 1e9;
+          mk2.forEach(m => { const a = m.en <= c.s ? m.en : c.en, b = m.en <= c.s ? c.s : m.s, d = (f.slice(a, b).match(/,|\s(?:e|ou|mas|porem)\s/g) || []).length * 1000 + (b - a); if (d < best) { best = d; cl = m.cl; } });
+          const o = byId[c.e.id] || (byId[c.e.id] = { e: c.e, c: {} }); o.c[cl] = 1;
+        });
+        ENT.forEach(e => { if (e.gl && !gl[e.id] && e.gn.some(r => { r.lastIndex = 0; return r.test(n); })) gl[e.id] = e.gl; });
+        (s.match(/\b[A-Z][A-Z0-9]{1,6}\b/g) || []).forEach(a => { const k = a.toLowerCase(); if (!KNOWN[k] && DEC_IGN.indexOf(k) < 0 && unk.indexOf(a) < 0) unk.push(a); });
+        const re = /(?:conhecimentos?|experiencia|dominio|vivencia|nocoes|familiaridade|habilidade)\s+(?:em|com|de|do|da|no|na)\s+([^.;]{2,90})/g; let m;
+        while ((m = re.exec(f))) {
+          let seg = m[1]; const off = m.index + m[0].length - m[1].length, cut = seg.search(/\s(?:sera|serao|e um|e desejavel|desejavel|desejaveis|diferencial|obrigatori\w*|necessari\w*|para|que|como|sao|e importante)\b/); if (cut > 0) seg = seg.slice(0, cut);
+          const rx = /,\s*|\s+(?:e|ou)\s+/g; let last = 0, k; const cuts = [];
+          while ((k = rx.exec(seg))) { cuts.push([last, k.index]); last = k.index + k[0].length; } cuts.push([last, seg.length]);
+          cuts.forEach(c0 => { const w = seg.slice(c0[0], c0[1]).trim(), a0 = off + c0[0], b0 = off + c0[1];
+            if (w.length < 3 || w.split(/\s+/).length > 4 || /\b(?:area|areas|mercado|anterior|previa|previo|minima|similar|pratica|funcao|cargo|vaga|profissional|ensino|curso|formacao|conhecimento|experiencia)\b/.test(w)) return;
+            if (!cs.some(c => c.s < b0 && c.en > a0)) { const o = s.slice(a0, b0).trim(); if (unk.indexOf(o) < 0) unk.push(o); } });
+        }
+        if (sec === 'act') splitItems(s).forEach(i => act.push(i));
+        else { const t = DEC_TRIG.exec(f); if (t) splitItems(s.slice(t.index + t[0].length)).forEach(i => act.push(i)); }
+      });
+    });
+    const res = { v: 2, status: 'ok', title, hard: [], soft: [], tool: [], ob: [], de: [], un: [], act: [], gl: [], unk: unk.filter(x => !unk.some(y => y !== x && y.toLowerCase().indexOf(x.toLowerCase()) >= 0)).slice(0, 6) };
+    Object.keys(byId).forEach(k => { const o = byId[k], cl = o.c.ob ? 'ob' : o.c.de ? 'de' : 'un', it = { l: o.e.label, c: cl };
+      (o.e.kind === 'h' ? res.hard : o.e.kind === 's' ? res.soft : res.tool).push(it); res[cl].push(o.e.label); });
+    res.act = act.filter((a, i) => act.indexOf(a) === i).slice(0, 8);
+    res.gl = Object.keys(gl).map(k => gl[k]);
+    res.n = res.hard.length + res.soft.length + res.tool.length;
+    if (!res.n) res.status = 'none';
+    const p = [];
+    if (title) p.push('Vaga: ' + title + '.');
+    if (res.ob.length) p.push('A descrição deixa claro que a empresa exige: ' + lista(res.ob) + '.');
+    if (res.de.length) p.push('Como diferencial (não obrigatório): ' + lista(res.de) + '.');
+    if (res.un.length) p.push('Também são citados, sem indicar se são obrigatórios ou desejáveis: ' + lista(res.un) + '.');
+    p.push(res.act.length ? 'Na prática, você vai atuar com: ' + lista(res.act.slice(0, 4).map(low1)) + '.' : 'A descrição não detalha as atividades do dia a dia.');
+    res.resumo = p;
+    return res;
+  };
+
+  const tg = a => a.length ? '<div class="kw">' + a.map(i => `<span class="tag ${i.c === 'ob' ? 'ok' : i.c === 'de' ? 'warn' : ''}">${esc(i.l)}${i.c === 'ob' ? ' · obrigatório' : i.c === 'de' ? ' · desejável' : ''}</span>`).join('') + '</div>' : '<p class="txt">Nenhuma identificada.</p>';
+  const MSG = {
+    empty: 'O campo está vazio. Cole a descrição completa da vaga ou use a vaga de exemplo.',
+    short: 'A descrição está muito curta para analisar. Cole o texto completo da vaga (atividades e requisitos).',
+    link: 'Nesta versão não é possível ler links. Abra a vaga e cole aqui o texto da descrição.',
+    none: 'Nenhuma competência do dicionário foi reconhecida. Revise se o texto está completo e se inclui requisitos e atividades. A ferramenta só identifica termos cadastrados.'
+  };
+  const view = (d) => {
+    if (!d || d.v !== 2) return '';
+    if (d.status !== 'ok') return `<div class="banner">${icon('info', 18)}<span>${MSG[d.status]}</span></div>` + (d.status === 'none' && (d.unk || []).length ? `<section class="card"><h3>${icon('search', 16)} Termos não reconhecidos</h3><p class="txt">O sistema identificou estes termos, mas não os reconhece no dicionário:</p><div class="kw">${d.unk.map(u => `<span class="tag">${esc(u)}</span>`).join('')}</div><p class="txt">Verifique o significado desses termos manualmente na descrição da vaga. O Elo não os interpreta nem os transforma em competências.</p></section>` : '');
+    const warn = (d.unk.length ? `<div class="banner">${icon('info', 18)}<span>Alguns termos podem não ter sido reconhecidos: ${esc(d.unk.join(', '))}. A análise pode estar incompleta; confira esses pontos direto na descrição.</span></div>` : '') + (d.n < 3 ? `<div class="banner">${icon('info', 18)}<span>Poucos termos foram reconhecidos. Cole a descrição completa para uma análise mais útil.</span></div>` : '');
+    const H = (ic, t) => `<h3>${icon(ic, 16)} ${t}</h3>`;
+    return `${warn}<section class="card">${H('sparkle', 'A. Entenda a vaga')}<p class="txt">${d.resumo.map(esc).join(' ')}</p></section>
+<section class="card">${H('briefcase', 'B. Competências técnicas — Hard skills')}${tg(d.hard)}<p class="txt" style="font-size:12.5px">Verde: obrigatório · Laranja: desejável · Azul: classificação não especificada</p></section>
+<section class="card">${H('heart', 'C. Competências comportamentais — Soft skills')}${tg(d.soft)}</section>
+<section class="card">${H('bolt', 'D. Ferramentas e conhecimentos específicos')}${tg(d.tool)}</section>
+<section class="card">${H('check', 'E. Requisitos')}<h3>Obrigatórios</h3>${chips(d.ob, 'ok')}<h3>Desejáveis</h3>${chips(d.de, 'warn')}<h3>Sem classificação explícita</h3>${chips(d.un, '')}</section>
+<section class="card">${H('file', 'F. Atividades e responsabilidades')}${d.act.length ? `<ul class="lst">${d.act.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<p class="txt">Nenhuma atividade foi identificada na descrição.</p>'}</section>
+<section class="card">${H('school', 'G. Dicionário da vaga')}${d.gl.length ? `<ul class="lst">${d.gl.map(g => `<li><b>${esc(g[0])}:</b> ${esc(g[1])}</li>`).join('')}</ul>` : '<p class="txt">Nenhum termo do glossário foi encontrado nesta vaga.</p>'}</section>
+<p class="txt" style="font-size:12.5px;margin:0 2px 10px">Identificação baseada no vocabulário e nas regras cadastradas. Termos fora do dicionário não são reconhecidos.</p>`;
+  };
+  const run = () => {
+    const x = X(), t = (cur === 'decod' && $('#dt') ? $('#dt').value : x.dtxt || '').trim(); x.dtxt = t;
+    x.dres = analyze(t); if (x.dres.status === 'empty' || x.dres.status === 'short') toast(MSG[x.dres.status], 'err'); refresh();
+  };
+  return { analyze, view, run, ENT };
+})();
+V.decod = () => { const x = X(), v = x.dtxt || ''; return `${topbar({ title: 'Decodificador de vagas', sub: 'Cole a descrição da vaga' })}<div class="pad"><div class="demo">${icon('info', 16)}<span>Análise demonstrativa por reconhecimento de palavras-chave. Não usa inteligência artificial: identifica apenas termos cadastrados no dicionário do Elo.</span></div><textarea id="dt" class="ta" rows="6" placeholder="Cole a descrição da vaga…">${esc(v)}</textarea><button class="btn ghost block" data-act="decodSample">Usar vaga de exemplo</button><button class="btn primary block" data-act="decodRun">${icon('sparkle', 18)} Decodificar</button><div style="height:14px"></div>${DEC.view(x.dres)}</div>`; };
 V.ats = () => { const a = X().ats, issues = [], sc = 100 - (a.col ? 22 : 0) - (a.foto ? 12 : 0) - (a.ico ? 14 : 0); const cv = (X().cv && X().cv.text) || baseCV(), lines = cv.split('\n'); const fld = [['Nome', lines[0], 1], ['Objetivo', (lines[1] || '').replace('Objetivo: ', ''), 1], ['Formação', (lines[2] || '').replace('Formação: ', ''), !a.col], ['Habilidades', (lines[3] || '').replace('Habilidades: ', ''), !a.col && !a.ico]]; if (a.col) issues.push('Duas colunas podem misturar formação e habilidades.'); if (a.foto) issues.push('A foto não é lida e pode deslocar o texto.'); if (a.ico) issues.push('Ícones no lugar de palavras (telefone, e-mail) não são reconhecidos.'); const sw = (k, l) => `<button class="ck ${a[k] ? 'on' : ''}" data-act="atsT:${k}"><span class="bx2">${a[k] ? icon('check', 14) : ''}</span>${l}</button>`;
   return `${topbar({ title: 'Simulador de triagem ATS', sub: 'Veja o que o sistema consegue ler' })}<div class="pad">${demo()}<h3 class="sec" style="margin-top:6px">Formato do currículo</h3>${sw('col', 'Usar duas colunas')}${sw('foto', 'Incluir foto')}${sw('ico', 'Usar ícones no lugar de palavras')}<section class="card" style="margin-top:12px"><h3>Legibilidade estimada: ${sc}%</h3><div class="bar" style="margin:8px 0 12px"><i data-w="${sc}"></i></div>${fld.map(f => `<div class="vrow"><span>${f[0]}</span><b class="${f[2] ? 'okt' : ''}" style="${f[2] ? '' : 'color:#b86300'}">${f[2] ? esc(f[1].slice(0, 38)) : 'Leitura confusa'}</b></div>`).join('')}</section>${issues.length ? `<section class="card"><h3>Possíveis problemas</h3><ul class="lst">${issues.map(i => `<li>${i}</li>`).join('')}</ul></section>` : '<div class="msg">' + icon('check', 20) + '<b>Estrutura simples: fácil de ler por sistemas.</b></div>'}<p class="note">${icon('info', 16)} Sistemas diferentes leem de formas diferentes. Esta é uma simulação didática.</p></div>`; };
 V.checklist = () => { const x = X(), it = ['Revisei meu currículo e corrigi erros', 'Adaptei o currículo à vaga sem inventar nada', 'Conferi nome, e-mail e telefone', 'Li e entendi os requisitos da vaga', 'Anexei a carta de apresentação', 'Anexei a carta de recomendação verificável', 'Salvei o comprovante de envio'], n = it.filter((_, i) => x.chk[i]).length, p = Math.round(n / it.length * 100); return `${topbar({ title: 'Checklist de candidatura', sub: n + ' de ' + it.length + ' itens' })}<div class="pad"><div class="bar big"><i data-w="${p}"></i></div>${it.map((t, i) => `<button class="ck ${x.chk[i] ? 'on' : ''}" data-act="chk:${i}"><span class="bx2">${x.chk[i] ? icon('check', 14) : ''}</span>${t}</button>`).join('')}${p === 100 ? `<div class="msg">${icon('check', 20)}<b>Tudo pronto para enviar com segurança.</b></div>` : ''}</div>`; };
@@ -1554,11 +1794,7 @@ Object.assign(ACT, {
   atsT(k) { X().ats[k] = !X().ats[k]; refresh(); },
   chk(i) { X().chk[i] = !X().chk[i]; refresh(); },
   decodSample() { X().dtxt = SAMPLE; refresh(); },
-  decodRun() {
-    const x = X(), t = ($('#dt') ? $('#dt').value : x.dtxt || '').trim(); x.dtxt = t; if (t.length < 25) { toast('Cole uma descrição maior ou use o exemplo.', 'err'); return; }
-    const low = t.toLowerCase(), i = low.indexOf('desejável'), ob = KW.filter(k => low.includes(k) && (i < 0 || low.indexOf(k) < i)), de = KW.filter(k => i >= 0 && low.indexOf(k) > i), G = { 'ats': 'sistema que organiza candidaturas', 'clt': 'contrato com carteira assinada', 'pacote office': 'Word, Excel e PowerPoint', 'kpi': 'indicador de desempenho', 'híbrido': 'parte presencial, parte remota', 'sql': 'linguagem para consultar bancos de dados' };
-    x.dres = { ob, de, resumo: 'Esta vaga procura alguém para aprender na prática. ' + (ob.length ? 'O essencial é ' + ob.join(', ') + '. ' : '') + (de.length ? 'Ajudam, mas não são obrigatórios: ' + de.join(', ') + '.' : ''), gl: Object.keys(G).filter(k => low.includes(k)).map(k => [k.toUpperCase(), G[k]]) }; refresh();
-  }
+  decodRun() { DEC.run(); }
 });
 const _home = V.home; V.home = () => { const x = X(), mods = [['Rede', 100], ['Preparação', Math.min(100, S.sims.length * 20)], ['Currículo', x.cv ? x.cv.score : 0], ['Descomplica', dpct()]]; return _home().replace('<h3 class="sec">Agenda da rede</h3>', `<h3 class="sec">Elo Descomplica</h3><button class="next" data-go="descomplica" style="width:100%;border:0;text-align:left;background:var(--cd);color:#fff"><div class="next-ic" style="background:var(--g);color:#2d5a0a">${icon('school', 22)}</div><div class="next-b"><b>Entenda como funcionam os processos seletivos</b><p style="color:#D5F3F6">${dpct()}% das aulas concluídas. ATS, IA, LGPD e candidatura sem erros.</p></div></button><h3 class="sec">Sua evolução por módulo</h3><section class="card">${mods.map(m => bar(m[0], m[1])).join('')}</section><div class="scs" style="margin-bottom:6px"><button class="sc" data-go="cv"><span class="scb c">${icon('file', 22)}</span><b>Currículo inteligente</b></button><button class="sc" data-go="candidaturas"><span class="scb o">${icon('briefcase', 22)}</span><b>Minhas candidaturas</b></button></div><h3 class="sec">Agenda da rede</h3>`); };
 const _pad = V.padrinho; V.padrinho = () => _pad().replace('<h3 class="sec">Seus encontros</h3>', `<button class="btn soft block" data-act="padRev" style="margin-top:0">${icon('file', 18)} Revisar meu currículo com o padrinho${X().pad ? ' (enviado)' : ''}</button><h3 class="sec">Seus encontros</h3>`);
